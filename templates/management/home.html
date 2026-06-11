@@ -26,7 +26,7 @@
           <div class="mt-3 d-flex flex-wrap gap-2">
             <a class="btn btn-sm btn-primary rounded-3" href="{% url 'management:progress-list' %}">
               <i class="bi bi-graph-up-arrow me-1"></i>{% trans "Track progress" %}</a>
-            <a class="btn btn-sm btn-outline-secondary rounded-3" href="/dashboard/">
+            <a class="btn btn-sm btn-outline-secondary rounded-3" href="{% url 'dashboard:national-map' %}">
               <i class="bi bi-globe-americas me-1"></i>{% trans "GIS map" %}</a>
             <a class="btn btn-sm btn-outline-secondary rounded-3" href="{% url 'management:report-annual' %}">
               <i class="bi bi-file-earmark-text me-1"></i>{% trans "Annual report" %}</a>
@@ -44,7 +44,7 @@
         <div class="stat-card-icon primary"><i class="bi bi-folder2-open"></i></div>
       </div>
       <div class="stat-card-value">{{ project_count }}</div>
-      <div class="stat-card-change"><span>{{ active_count }} {% trans "active" %} · {{ at_risk_count }} {% trans "in risk zones" %}</span></div>
+      <div class="stat-card-change"><span>{{ active_count }} {% trans "active" %} · {{ completed_count }} {% trans "completed" %} · {{ at_risk_count }} {% trans "at risk" %}</span></div>
     </div></div>
   </div>
   <div class="col-12 col-md-4 col-xxl">
@@ -69,9 +69,45 @@
   </div>
 </div>
 
-<!-- Needs attention + activity -->
+<!-- Delivery: progress + completions -->
 <div class="row g-4 mb-4">
-  <div class="col-lg-7">
+  <div class="col-12 col-xl-8">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">{% trans "Project Progress" %}</h2>
+        <span class="small text-muted">{% trans "click a point to open the project" %}</span>
+      </div>
+      <div class="card-body"><canvas id="projectProgressChart" height="120"></canvas></div>
+    </div>
+  </div>
+  <div class="col-12 col-xl-4">
+    <div class="card h-100">
+      <div class="card-header"><h2 class="h6 mb-0">{% trans "Upcoming Completions" %}</h2></div>
+      <div class="card-body p-0">
+        {% for m in milestones %}
+        <div class="milestone-item">
+          <div class="milestone-date">
+            <span class="milestone-day">{{ m.project.end_date|date:"d" }}</span>
+            <span class="milestone-month">{{ m.project.end_date|date:"M" }}</span>
+          </div>
+          <div class="milestone-info">
+            <div class="milestone-title">
+              <a class="text-decoration-none" href="{% url 'management:project-detail' m.project.pk %}">{{ m.project.title|truncatechars:34 }}</a>
+            </div>
+            <div class="milestone-project">{{ m.project.municipality.name }} · {{ m.project.end_date|date:"Y" }}</div>
+          </div>
+          <span class="badge {% if m.days_left < 90 %}bg-warning-subtle text-warning{% else %}bg-primary-subtle text-primary{% endif %}">
+            {{ m.days_left }} {% trans "days" %}</span>
+        </div>
+        {% empty %}<p class="text-muted small p-3 mb-0">{% trans "No upcoming completion dates." %}</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Attention + activity -->
+<div class="row g-4 mb-4">
+  <div class="col-xl-7">
     <div class="card h-100">
       <div class="card-header d-flex align-items-center justify-content-between">
         <h2 class="h6 mb-0">{% trans "Needs attention" %} <span class="badge text-bg-danger">{{ attention_count }}</span></h2>
@@ -111,7 +147,7 @@
     </div>
   </div>
 
-  <div class="col-lg-5">
+  <div class="col-xl-5">
     <div class="card h-100">
       <div class="card-header"><h2 class="h6 mb-0">{% trans "Recent activity" %}</h2></div>
       <div class="card-body">
@@ -132,48 +168,81 @@
   </div>
 </div>
 
-<!-- Jump-off cards to the specialist dashboards -->
+<!-- Workload + specialist dashboards -->
 <div class="row g-4">
-  <div class="col-md-4">
-    <a class="text-decoration-none" href="{% url 'management:projects-dashboard' %}">
-      <div class="card card-lift h-100"><div class="card-body d-flex align-items-center gap-3">
-        <div class="stat-card-icon primary"><i class="bi bi-kanban"></i></div>
-        <div class="flex-grow-1">
-          <div class="fw-semibold">{% trans "Projects Dashboard" %}</div>
-          <small class="text-muted">{{ active_count }} {% trans "active projects, delivery & milestones" %}</small>
+  <div class="col-xl-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">{% trans "Municipality Workload" %}</h2>
+        <a href="{% url 'management:area-list' %}" class="btn btn-sm btn-link">{% trans "Map" %}</a>
+      </div>
+      <div class="card-body p-0">
+        <div class="workload-list">
+          {% for w in workload %}
+          <a class="workload-item text-decoration-none text-reset" href="{% url 'management:project-list' %}?municipality={{ w.id }}">
+            <div class="stat-card-icon primary" style="width:36px;height:36px;flex:0 0 auto;"><i class="bi bi-map"></i></div>
+            <div class="workload-info">
+              <div class="workload-name">{{ w.name }}</div>
+              <div class="workload-role">{% trans "municipality" %}</div>
+            </div>
+            <div class="workload-stats">
+              <span class="workload-tasks">{{ w.n }} {% trans "projects" %}</span>
+              <div class="workload-bar-container">
+                <div class="workload-bar" style="width: {{ w.pct }}%;">
+                  <div class="workload-bar-fill {% if w.high %}overloaded{% endif %}"></div>
+                </div>
+              </div>
+            </div>
+            {% if w.high %}<span class="badge bg-danger-subtle text-danger">{% trans "High load" %}</span>
+            {% else %}<span class="badge bg-success-subtle text-success">{% trans "Normal" %}</span>{% endif %}
+          </a>
+          {% empty %}<p class="text-muted small p-3 mb-0">{% trans "No projects yet." %}</p>{% endfor %}
         </div>
-        <i class="bi bi-chevron-right text-muted"></i>
-      </div></div>
-    </a>
+      </div>
+    </div>
   </div>
-  <div class="col-md-4">
-    <a class="text-decoration-none" href="{% url 'management:budget-dashboard' %}">
-      <div class="card card-lift h-100"><div class="card-body d-flex align-items-center gap-3">
-        <div class="stat-card-icon success"><i class="bi bi-cash-coin"></i></div>
-        <div class="flex-grow-1">
-          <div class="fw-semibold">{% trans "Budget Dashboard" %}</div>
-          <small class="text-muted">{{ utilization }}% {% trans "utilization, donors & municipalities" %}</small>
-        </div>
-        <i class="bi bi-chevron-right text-muted"></i>
-      </div></div>
-    </a>
-  </div>
-  <div class="col-md-4">
-    <a class="text-decoration-none" href="{% url 'management:risk-dashboard' %}">
-      <div class="card card-lift h-100"><div class="card-body d-flex align-items-center gap-3">
-        <div class="stat-card-icon danger"><i class="bi bi-shield-exclamation"></i></div>
-        <div class="flex-grow-1">
-          <div class="fw-semibold">{% trans "Climate Risk Dashboard" %}</div>
-          <small class="text-muted">{{ at_risk_count }} {% trans "projects exposed to hazards" %}</small>
-        </div>
-        <i class="bi bi-chevron-right text-muted"></i>
-      </div></div>
-    </a>
+
+  <div class="col-xl-6">
+    <div class="d-flex flex-column gap-4 h-100">
+      <a class="text-decoration-none" href="{% url 'management:budget-dashboard' %}">
+        <div class="card card-lift"><div class="card-body d-flex align-items-center gap-3">
+          <div class="stat-card-icon success"><i class="bi bi-cash-coin"></i></div>
+          <div class="flex-grow-1">
+            <div class="fw-semibold">{% trans "Budget Dashboard" %}</div>
+            <small class="text-muted">{{ utilization }}% {% trans "utilization, donors & municipalities" %}</small>
+          </div>
+          <i class="bi bi-chevron-right text-muted"></i>
+        </div></div>
+      </a>
+      <a class="text-decoration-none" href="{% url 'management:risk-dashboard' %}">
+        <div class="card card-lift"><div class="card-body d-flex align-items-center gap-3">
+          <div class="stat-card-icon danger"><i class="bi bi-shield-exclamation"></i></div>
+          <div class="flex-grow-1">
+            <div class="fw-semibold">{% trans "Climate Risk Dashboard" %}</div>
+            <small class="text-muted">{{ at_risk_count }} {% trans "projects exposed to hazards" %}</small>
+          </div>
+          <i class="bi bi-chevron-right text-muted"></i>
+        </div></div>
+      </a>
+      <a class="text-decoration-none" href="{% url 'dashboard:national-map' %}">
+        <div class="card card-lift"><div class="card-body d-flex align-items-center gap-3">
+          <div class="stat-card-icon primary"><i class="bi bi-globe-americas"></i></div>
+          <div class="flex-grow-1">
+            <div class="fw-semibold">{% trans "GIS Dashboard" %}</div>
+            <small class="text-muted">{% trans "full-screen national map with layers" %}</small>
+          </div>
+          <i class="bi bi-chevron-right text-muted"></i>
+        </div></div>
+      </a>
+    </div>
   </div>
 </div>
+
+{{ chart_progress|json_script:"chart-progress" }}
 {% endblock %}
 
 {% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script>
   const d = document.getElementById('currentDate'), t = document.getElementById('currentTime');
   function tick() {
@@ -182,5 +251,33 @@
     t.textContent = now.toLocaleTimeString();
   }
   tick(); setInterval(tick, 1000);
+
+  (function () {
+    const pr = JSON.parse(document.getElementById('chart-progress').textContent);
+    Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+    const LINE_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6'];
+    new Chart(document.getElementById('projectProgressChart'), {
+      type: 'line',
+      data: {
+        labels: pr.labels,
+        datasets: pr.series.map((s, i) => ({
+          label: s.label, data: s.data, spanGaps: true, tension: .3,
+          borderColor: LINE_COLORS[i % LINE_COLORS.length],
+          backgroundColor: LINE_COLORS[i % LINE_COLORS.length],
+          pointRadius: 4, pointHitRadius: 10,
+        })),
+      },
+      options: {
+        scales: { y: { min: 0, max: 100, ticks: { callback: v => v + '%' } } },
+        plugins: { legend: { position: 'bottom' } },
+        onClick: (evt, els) => {
+          if (!els.length) return;
+          const id = pr.series[els[0].datasetIndex].id;
+          if (id) window.location.href = `/manage/projects/${id}/`;
+        },
+        onHover: (evt, els) => { evt.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
+      },
+    });
+  })();
 </script>
 {% endblock %}

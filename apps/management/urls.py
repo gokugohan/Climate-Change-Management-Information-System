@@ -9,7 +9,11 @@ urlpatterns = [
     path("", views.HomeView.as_view(), name="home"),
     # Projects
     path("projects/", views.ProjectListView.as_view(), name="project-list"),
-    path("projects/dashboard/", views.ProjectsDashboardView.as_view(), name="projects-dashboard"),
+    # Old projects dashboard merged into the main dashboard.
+    path(
+        "projects/dashboard/",
+        RedirectView.as_view(pattern_name="management:home", permanent=True),
+    ),
     path("projects/progress/", views.ProgressListView.as_view(), name="progress-list"),
     path("projects/map/", views.ProjectMapView.as_view(), name="projects-map"),
     path("projects/new/", views.ProjectCreateView.as_view(), name="project-create"),

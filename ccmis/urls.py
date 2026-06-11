@@ -8,7 +8,12 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("django.contrib.auth.urls")),
     path("api/", include("apps.api.urls")),
-    path("dashboard/", include("apps.dashboard.urls")),
+    # GIS dashboard lives under a URL that says what it is.
+    path("manage/gis/", include("apps.dashboard.urls")),
+    path(
+        "dashboard/",
+        RedirectView.as_view(pattern_name="dashboard:national-map", permanent=True),
+    ),
     path("manage/", include("apps.management.urls")),
     path("", RedirectView.as_view(pattern_name="management:home", permanent=False)),
 ]

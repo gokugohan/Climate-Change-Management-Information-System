@@ -46,15 +46,17 @@ from .mixins import AdminRequiredMixin, RoleRequiredMixin, WriteRequiredMixin
 # Home
 # --------------------------------------------------------------------------- #
 class HomeView(LoginRequiredMixin, TemplateView):
-    """Executive overview: cross-domain KPIs, what needs attention, and
-    jump-offs to the specialist dashboards. Money charts live on the Budget
-    dashboard; delivery charts on the Projects dashboard; risk on Climate
-    Risk — nothing is duplicated here."""
+    """Main dashboard: executive KPIs, what needs attention, and project
+    delivery (progress lines, milestones, workload). Money charts live on
+    the Budget dashboard; risk analytics on Climate Risk."""
 
     template_name = "management/home.html"
 
     def get_context_data(self, **kwargs):
+        from django.utils import timezone
+
         ctx = super().get_context_data(**kwargs)
+        today = timezone.localdate()
         portfolio = list(
             Project.objects.select_related("municipality").prefetch_related("updates")
         )
@@ -68,14 +70,65 @@ class HomeView(LoginRequiredMixin, TemplateView):
         allocated = budget["allocated"] or 0
         spent = budget["spent"] or 0
 
+        # Progress lines for the most recently reporting projects.
+        reporting = [p for p in portfolio if p.updates.exists()][:6]
+        dates = sorted(
+            {u.update_date.isoformat() for p in reporting for u in p.updates.all()}
+        )
+        chart_progress = {
+            "labels": dates,
+            "series": [
+                {
+                    "label": p.title[:28],
+                    "id": p.pk,  # drill-down target
+                    "data": [
+                        next(
+                            (u.progress_percent for u in p.updates.all()
+                             if u.update_date.isoformat() == d),
+                            None,
+                        )
+                        for d in dates
+                    ],
+                }
+                for p in reporting
+            ],
+        }
+
+        counts = (
+            Project.objects.values("municipality__id", "municipality__name")
+            .annotate(n=Count("id"))
+            .order_by("-n")[:6]
+        )
+        max_n = max((c["n"] for c in counts), default=1)
+        workload = [
+            {
+                "id": c["municipality__id"],
+                "name": c["municipality__name"],
+                "n": c["n"],
+                "pct": round(c["n"] * 100 / max_n),
+                "high": c["n"] >= max_n and max_n > 1,
+            }
+            for c in counts
+        ]
+
+        upcoming = [p for p in portfolio if p.end_date and p.end_date >= today]
+        upcoming.sort(key=lambda p: p.end_date)
+
         ctx.update(
             project_count=len(portfolio),
             active_count=sum(1 for p in portfolio if p.status == "ACTIVE"),
+            completed_count=sum(1 for p in portfolio if p.status == "COMPLETED"),
             at_risk_count=Project.objects.in_any_risk_zone().count(),
             budget=budget,
             utilization=round(float(spent) * 100 / float(allocated)) if allocated else 0,
             attention_count=len(attention),
             attention_list=attention[:6],
+            chart_progress=chart_progress,
+            workload=workload,
+            milestones=[
+                {"project": p, "days_left": (p.end_date - today).days}
+                for p in upcoming[:5]
+            ],
             recent_updates=ProjectUpdate.objects.select_related("project")
             .order_by("-update_date", "-id")[:6],
         )
@@ -162,85 +215,6 @@ class ProjectMapView(LoginRequiredMixin, TemplateView):
         ctx["statuses"] = ProjectStatus.choices
         ctx["cur_municipality"] = self.request.GET.get("municipality", "")
         ctx["cur_status"] = self.request.GET.get("status", "")
-        return ctx
-
-
-class ProjectsDashboardView(LoginRequiredMixin, TemplateView):
-    """Delivery-focused portfolio dashboard. Money charts live on the Budget
-    dashboard; risk analytics on the Climate Risk dashboard."""
-
-    template_name = "management/projects_dashboard.html"
-
-    def get_context_data(self, **kwargs):
-        from django.utils import timezone
-
-        ctx = super().get_context_data(**kwargs)
-        today = timezone.localdate()
-        portfolio = list(
-            Project.objects.select_related("municipality")
-            .prefetch_related("updates", "budgets__organization")
-        )
-
-        ctx["kpi_total"] = len(portfolio)
-        ctx["kpi_completed"] = sum(1 for p in portfolio if p.status == "COMPLETED")
-        ctx["kpi_active"] = sum(1 for p in portfolio if p.status == "ACTIVE")
-        ctx["kpi_attention"] = sum(
-            1 for p in portfolio if p.tracking_status in ("STALLED", "BEHIND", "NO_DATA")
-        )
-
-        reporting = [p for p in portfolio if p.updates.exists()][:6]
-        dates = sorted(
-            {u.update_date.isoformat() for p in reporting for u in p.updates.all()}
-        )
-        ctx["chart_progress"] = {
-            "labels": dates,
-            "series": [
-                {
-                    "label": p.title[:28],
-                    "id": p.pk,  # drill-down target
-                    "data": [
-                        next(
-                            (u.progress_percent for u in p.updates.all()
-                             if u.update_date.isoformat() == d),
-                            None,
-                        )
-                        for d in dates
-                    ],
-                }
-                for p in reporting
-            ],
-        }
-
-        # Active projects needing the most attention first; capped for layout.
-        severity = {"STALLED": 0, "BEHIND": 1, "NO_DATA": 2, "ON_TRACK": 3, "COMPLETED": 4}
-        active = [p for p in portfolio if p.status == "ACTIVE"]
-        active.sort(key=lambda p: severity.get(p.tracking_status, 9))
-        ctx["active_projects"] = active[:8]
-        ctx["active_total"] = len(active)
-
-        counts = (
-            Project.objects.values("municipality__id", "municipality__name")
-            .annotate(n=Count("id"))
-            .order_by("-n")[:6]
-        )
-        max_n = max((c["n"] for c in counts), default=1)
-        ctx["workload"] = [
-            {
-                "id": c["municipality__id"],
-                "name": c["municipality__name"],
-                "n": c["n"],
-                "pct": round(c["n"] * 100 / max_n),
-                "high": c["n"] >= max_n and max_n > 1,
-            }
-            for c in counts
-        ]
-
-        upcoming = [p for p in portfolio if p.end_date and p.end_date >= today]
-        upcoming.sort(key=lambda p: p.end_date)
-        ctx["milestones"] = [
-            {"project": p, "days_left": (p.end_date - today).days}
-            for p in upcoming[:5]
-        ]
         return ctx
 
 

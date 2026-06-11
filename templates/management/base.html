@@ -71,7 +71,6 @@
           <i class="bi bi-chevron-down nav-arrow"></i>
         </a>
         <ul class="nav-submenu">
-          <li><a class="nav-link {% if request.resolver_match.url_name == 'projects-dashboard' %}active{% endif %}" href="{% url 'management:projects-dashboard' %}">{% trans "Dashboard" %}</a></li>
           <li><a class="nav-link {% if request.resolver_match.url_name|slice:':8' == 'project-' %}active{% endif %}" href="{% url 'management:project-list' %}">{% trans "Project List" %}</a></li>
           <li><a class="nav-link {% if 'progress' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'management:progress-list' %}">{% trans "Progress Tracking" %}</a></li>
           <li><a class="nav-link {% if request.resolver_match.url_name == 'projects-map' %}active{% endif %}" href="{% url 'management:projects-map' %}">{% trans "Map" %}</a></li>
@@ -122,7 +121,7 @@
       </li>
       {% endif %}
       <li class="nav-item">
-        <a class="nav-link {% if request.resolver_match.namespace == 'dashboard' %}active{% endif %}" href="/dashboard/" data-sidebar-tooltip="{% trans 'GIS Dashboard' %}">
+        <a class="nav-link {% if request.resolver_match.namespace == 'dashboard' %}active{% endif %}" href="{% url 'dashboard:national-map' %}" data-sidebar-tooltip="{% trans 'GIS Dashboard' %}">
           <i class="bi bi-globe-americas"></i><span>{% trans "GIS Dashboard" %}</span>
         </a>
       </li>

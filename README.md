@@ -38,7 +38,7 @@ docker compose exec web python manage.py load_areas_sql static/areas.sql
 ```
 
 - **Management UI (main app)**: http://localhost:8000/manage/
-- National GIS dashboard: http://localhost:8000/dashboard/
+- National GIS dashboard: http://localhost:8000/manage/gis/
 - Browsable API: http://localhost:8000/api/
 - Django admin (ADMIN/superuser fallback): http://localhost:8000/admin/
 
