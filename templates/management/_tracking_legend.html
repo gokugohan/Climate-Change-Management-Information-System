@@ -1,0 +1,30 @@
+{% load i18n %}
+<span class="dropdown">
+  <button class="btn btn-link btn-sm p-0 align-baseline" type="button" data-bs-toggle="dropdown"
+          aria-expanded="false" title="{% trans 'What do these statuses mean?' %}">
+    <i class="bi bi-info-circle"></i>
+  </button>
+  <div class="dropdown-menu p-3 shadow" style="width: 340px; font-size: .85rem;">
+    <div class="fw-semibold mb-2">{% trans "Tracking statuses" %}</div>
+    <div class="d-flex gap-2 mb-2">
+      <span class="badge text-bg-success flex-shrink-0"><i class="bi bi-check-circle me-1"></i>{% trans "On track" %}</span>
+      <span class="text-muted">{% trans "Reporting is current and progress matches the timeline." %}</span>
+    </div>
+    <div class="d-flex gap-2 mb-2">
+      <span class="badge text-bg-warning flex-shrink-0"><i class="bi bi-exclamation-circle me-1"></i>{% trans "Behind" %}</span>
+      <span class="text-muted">{% trans "Progress lags the timeline by more than 15 points — delivery slower than planned." %}</span>
+    </div>
+    <div class="d-flex gap-2 mb-2">
+      <span class="badge text-bg-danger flex-shrink-0"><i class="bi bi-pause-circle me-1"></i>{% trans "Stalled" %}</span>
+      <span class="text-muted">{% trans "No report for over 90 days on an active project — current status unknown. Request a report." %}</span>
+    </div>
+    <div class="d-flex gap-2 mb-2">
+      <span class="badge text-bg-secondary flex-shrink-0"><i class="bi bi-question-circle me-1"></i>{% trans "No report" %}</span>
+      <span class="text-muted">{% trans "No progress report submitted yet — status unknown until the first report." %}</span>
+    </div>
+    <div class="d-flex gap-2">
+      <span class="badge text-bg-primary flex-shrink-0"><i class="bi bi-flag me-1"></i>{% trans "Completed" %}</span>
+      <span class="text-muted">{% trans "Implementation finished; monitoring closed." %}</span>
+    </div>
+  </div>
+</span>

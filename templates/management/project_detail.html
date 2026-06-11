@@ -311,8 +311,22 @@
       </div>
 
       <div class="card mb-4">
-        <div class="card-header"><h5 class="card-title mb-0">{% trans "Performance" %}</h5></div>
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="card-title mb-0">{% trans "Performance" %}</h5>
+          {% include "management/_tracking_legend.html" %}
+        </div>
         <div class="card-body">
+          {% with s=project.tracking_status %}
+          <div class="d-flex gap-2 align-items-start rounded-3 p-2 mb-3
+                      {% if s == 'STALLED' %}bg-danger-subtle{% elif s == 'BEHIND' %}bg-warning-subtle{% elif s == 'ON_TRACK' %}bg-success-subtle{% else %}bg-light{% endif %}">
+            <i class="bi {% if s == 'STALLED' %}bi-pause-circle text-danger{% elif s == 'BEHIND' %}bi-exclamation-circle text-warning{% elif s == 'ON_TRACK' %}bi-check-circle text-success{% elif s == 'COMPLETED' %}bi-flag text-primary{% else %}bi-question-circle text-secondary{% endif %} mt-1"></i>
+            <small>{{ project.tracking_explanation }}
+              {% if project.days_since_report is not None %}
+                <span class="text-muted">({% trans "last report" %}: {{ project.latest_update.update_date }})</span>
+              {% endif %}
+            </small>
+          </div>
+          {% endwith %}
           <div class="mb-2">
             <div class="d-flex justify-content-between small mb-1">
               <span>{% trans "Physical progress" %}</span><span>{{ project.current_progress }}%</span>

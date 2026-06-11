@@ -187,8 +187,14 @@
       .querySelectorAll('input[data-datepicker]:not(.flatpickr-input)')
       .forEach(el => flatpickr(el, { dateFormat: 'Y-m-d', allowInput: true }));
   }
-  document.addEventListener('DOMContentLoaded', () => initDatepickers(document));
-  document.body.addEventListener('htmx:afterSwap', e => initDatepickers(e.target));
+  // Bootstrap tooltips (tracking badges etc.), incl. HTMX-swapped content.
+  function initTooltips(root) {
+    (root.querySelectorAll ? root : document)
+      .querySelectorAll('[data-bs-toggle="tooltip"]')
+      .forEach(el => bootstrap.Tooltip.getOrCreateInstance(el));
+  }
+  document.addEventListener('DOMContentLoaded', () => { initDatepickers(document); initTooltips(document); });
+  document.body.addEventListener('htmx:afterSwap', e => { initDatepickers(e.target); initTooltips(e.target); });
 
   // Route hx-confirm through the styled Bootstrap modal instead of confirm().
   document.body.addEventListener('htmx:confirm', function (evt) {

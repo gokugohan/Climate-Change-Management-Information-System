@@ -1,6 +1,11 @@
 {% load i18n %}
-{% if status == 'ON_TRACK' %}<span class="badge text-bg-success"><i class="bi bi-check-circle me-1"></i>{% trans "On track" %}</span>
-{% elif status == 'BEHIND' %}<span class="badge text-bg-warning"><i class="bi bi-exclamation-circle me-1"></i>{% trans "Behind" %}</span>
-{% elif status == 'STALLED' %}<span class="badge text-bg-danger"><i class="bi bi-pause-circle me-1"></i>{% trans "Stalled" %}</span>
-{% elif status == 'COMPLETED' %}<span class="badge text-bg-primary"><i class="bi bi-flag me-1"></i>{% trans "Completed" %}</span>
-{% else %}<span class="badge text-bg-secondary"><i class="bi bi-question-circle me-1"></i>{% trans "No report" %}</span>{% endif %}
+{% if status == 'ON_TRACK' %}<span class="badge text-bg-success" data-bs-toggle="tooltip"
+  title="{% trans 'Reporting is current and progress matches the timeline.' %}"><i class="bi bi-check-circle me-1"></i>{% trans "On track" %}</span>
+{% elif status == 'BEHIND' %}<span class="badge text-bg-warning" data-bs-toggle="tooltip"
+  title="{% trans 'Reported progress lags the implementation timeline by more than 15 points — delivery is slower than planned.' %}"><i class="bi bi-exclamation-circle me-1"></i>{% trans "Behind" %}</span>
+{% elif status == 'STALLED' %}<span class="badge text-bg-danger" data-bs-toggle="tooltip"
+  title="{% trans 'No progress report for over 90 days on an active project — current status is unknown. Request a report.' %}"><i class="bi bi-pause-circle me-1"></i>{% trans "Stalled" %}</span>
+{% elif status == 'COMPLETED' %}<span class="badge text-bg-primary" data-bs-toggle="tooltip"
+  title="{% trans 'Implementation is finished; monitoring is closed.' %}"><i class="bi bi-flag me-1"></i>{% trans "Completed" %}</span>
+{% else %}<span class="badge text-bg-secondary" data-bs-toggle="tooltip"
+  title="{% trans 'No progress report submitted yet — delivery status is unknown until the first report.' %}"><i class="bi bi-question-circle me-1"></i>{% trans "No report" %}</span>{% endif %}

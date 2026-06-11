@@ -43,7 +43,7 @@
         <th class="progress-cell">{% trans "Budget utilization" %}</th>
         <th>{% trans "Time elapsed" %}</th>
         <th>{% trans "Last report" %}</th>
-        <th>{% trans "Tracking" %}</th>
+        <th>{% trans "Tracking" %} {% include "management/_tracking_legend.html" %}</th>
       </tr></thead>
       <tbody>
         {% for p in projects %}

@@ -144,6 +144,40 @@ class Project(models.Model):
             return "BEHIND"
         return "ON_TRACK"
 
+    @property
+    def days_since_report(self):
+        from django.utils import timezone
+
+        latest = self.latest_update
+        if latest is None:
+            return None
+        return (timezone.localdate() - latest.update_date).days
+
+    @property
+    def tracking_explanation(self) -> str:
+        """Plain-language reason for the current tracking flag."""
+        status = self.tracking_status
+        if status == "COMPLETED":
+            return _("Implementation is finished; monitoring is closed.")
+        if status == "NO_DATA":
+            return _(
+                "No progress report has been submitted yet — the delivery "
+                "status is unknown until the first report arrives."
+            )
+        if status == "STALLED":
+            return _(
+                "No progress report for %(days)s days (the limit is %(limit)s). "
+                "The office is blind on this project — request a current "
+                "report from the implementing team."
+            ) % {"days": self.days_since_report, "limit": self.STALLED_AFTER_DAYS}
+        if status == "BEHIND":
+            return _(
+                "Reported progress (%(progress)s%%) lags the implementation "
+                "timeline (%(elapsed)s%% elapsed) by more than 15 points — "
+                "delivery is slower than planned."
+            ) % {"progress": self.current_progress, "elapsed": self.time_elapsed_percent}
+        return _("Reporting is current and progress matches the timeline.")
+
 
 class FundingSource(models.TextChoices):
     GCF = "GCF", _("Green Climate Fund")
