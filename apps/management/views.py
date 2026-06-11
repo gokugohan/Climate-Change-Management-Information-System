@@ -334,6 +334,51 @@ class FunderListView(LoginRequiredMixin, ListView):
         return ctx
 
 
+class FunderProjectsView(LoginRequiredMixin, View):
+    """JSON: projects funded by one organization (offcanvas drill-down),
+    with the partner's committed/spent amounts per project."""
+
+    def get(self, request, pk):
+        org = get_object_or_404(FundingOrganization, pk=pk)
+        projects = (
+            Project.objects.filter(budgets__organization=org)
+            .distinct()
+            .select_related("municipality")
+            .prefetch_related("updates")
+            .annotate(
+                org_allocated=Sum(
+                    "budgets__allocated_amount",
+                    filter=models.Q(budgets__organization=org),
+                ),
+                org_spent=Sum(
+                    "budgets__spent_amount",
+                    filter=models.Q(budgets__organization=org),
+                ),
+            )
+            .order_by("-org_allocated")
+        )
+        return JsonResponse({
+            "org": {
+                "id": org.pk,
+                "name": org.name,
+                "short_name": org.short_name,
+                "type": org.get_org_type_display(),
+            },
+            "projects": [
+                {
+                    "id": p.pk,
+                    "title": p.title,
+                    "municipality": p.municipality.name,
+                    "status": p.get_status_display(),
+                    "progress": p.current_progress,
+                    "allocated": float(p.org_allocated or 0),
+                    "spent": float(p.org_spent or 0),
+                }
+                for p in projects
+            ],
+        })
+
+
 class FunderCreateView(AdminRequiredMixin, CreateView):
     model = FundingOrganization
     form_class = FundingOrganizationForm

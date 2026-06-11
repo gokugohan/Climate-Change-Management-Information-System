@@ -75,20 +75,22 @@
       </tr></thead>
       <tbody>
         {% for f in funders %}
-        <tr {% if not f.is_active %}class="row-inactive"{% endif %}>
+        <tr class="funder-row {% if not f.is_active %}row-inactive{% endif %}"
+            data-id="{{ f.pk }}" role="button" style="cursor:pointer;"
+            title="{% trans 'Click to list this partner\'s projects' %}">
           <td>
             <div class="d-flex align-items-center gap-3">
               <div class="org-avatar t-{{ f.org_type }}">{{ f.short_name|default:f.name|truncatechars:5|upper }}</div>
               <div>
                 <div class="fw-medium">{{ f.name }}
                   {% if not f.is_active %}<span class="badge text-bg-secondary ms-1">{% trans "inactive" %}</span>{% endif %}
-                  {% if f.website %}<a class="ms-1 small" href="{{ f.website }}" target="_blank" rel="noopener" title="{% trans 'Website' %}"><i class="bi bi-box-arrow-up-right"></i></a>{% endif %}
+                  {% if f.website %}<a class="ms-1 small" href="{{ f.website }}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="{% trans 'Website' %}"><i class="bi bi-box-arrow-up-right"></i></a>{% endif %}
                 </div>
                 <div class="small text-muted">{{ f.get_org_type_display }}{% if f.focal_point %} · <i class="bi bi-person"></i> {{ f.focal_point }}{% endif %}</div>
               </div>
             </div>
           </td>
-          <td class="text-end">
+          <td class="text-end" onclick="event.stopPropagation()">
             {% if f.project_count %}
               <a class="badge text-bg-primary text-decoration-none"
                  href="{% url 'management:progress-list' %}?status=&org={{ f.pk }}"
@@ -115,7 +117,7 @@
               <small class="text-muted">{{ f.share }}%</small>
             </div>
           </td>
-          <td class="text-end text-nowrap">
+          <td class="text-end text-nowrap" onclick="event.stopPropagation()">
             {% if user.is_admin_role %}
               <a class="btn btn-sm btn-outline-secondary" href="{% url 'management:funder-update' f.pk %}" title="{% trans 'Edit' %}"><i class="bi bi-pencil"></i></a>
               <a class="btn btn-sm btn-outline-danger" href="{% url 'management:funder-delete' f.pk %}" title="{% trans 'Delete' %}"><i class="bi bi-trash"></i></a>
@@ -134,4 +136,83 @@
     </table>
   </div>
 </div>
+
+<!-- Offcanvas: the selected partner's funded projects -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="funderOffcanvas" aria-labelledby="funderOffcanvasLabel"
+     style="width:460px;max-width:92vw;">
+  <div class="offcanvas-header border-bottom">
+    <div>
+      <h5 class="offcanvas-title mb-0" id="funderOffcanvasLabel">…</h5>
+      <small class="text-muted" id="funderOffcanvasSub"></small>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
+  </div>
+  <div class="offcanvas-body" id="funderOffcanvasBody"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const esc = s => String(s ?? '').replace(/[&<>"']/g,
+      c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const usd = v => '$' + Number(v).toLocaleString(undefined, {maximumFractionDigits: 0});
+  const STATUS_BADGE = { 'Active': 'text-bg-success', 'Planned': 'text-bg-info',
+                         'On Hold': 'text-bg-warning', 'Completed': 'text-bg-secondary' };
+
+  const offcanvas = new bootstrap.Offcanvas(document.getElementById('funderOffcanvas'));
+  const ocBody = document.getElementById('funderOffcanvasBody');
+  const ocTitle = document.getElementById('funderOffcanvasLabel');
+  const ocSub = document.getElementById('funderOffcanvasSub');
+
+  async function open(id) {
+    ocTitle.textContent = '…';
+    ocSub.textContent = '';
+    ocBody.innerHTML = `<div class="text-center text-muted py-5">
+        <div class="spinner-border spinner-border-sm me-2"></div>{% trans "Loading…" %}</div>`;
+    offcanvas.show();
+    try {
+      const r = await fetch(`/manage/funders/${id}/projects/`, {credentials: 'same-origin'});
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+      ocTitle.textContent = d.org.short_name || d.org.name;
+      ocSub.textContent = `${d.org.name} · ${d.org.type}`;
+      if (!d.projects.length) {
+        ocBody.innerHTML = `<div class="empty-state"><i class="bi bi-bank"></i>
+          <div class="fw-medium">{% trans "No funded projects yet" %}</div></div>`;
+        return;
+      }
+      const total = d.projects.reduce((a, p) => a + p.allocated, 0);
+      ocBody.innerHTML =
+        `<div class="d-flex justify-content-between small text-muted mb-2">
+           <span>${d.projects.length} {% trans "projects" %}</span>
+           <span>${usd(total)} {% trans "committed" %}</span>
+         </div>` +
+        `<ul class="list-group list-group-flush">` +
+        d.projects.map(p => `
+          <li class="list-group-item px-0">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <a class="fw-medium text-decoration-none" href="/manage/projects/${p.id}/">${esc(p.title)}</a>
+                <div class="small text-muted">${esc(p.municipality)} · ${usd(p.allocated)} {% trans "committed" %} · ${p.progress}%</div>
+              </div>
+              <span class="badge ${STATUS_BADGE[p.status] || 'text-bg-secondary'}">${esc(p.status)}</span>
+            </div>
+          </li>`).join('') + `</ul>` +
+        `<a class="btn btn-sm btn-outline-secondary rounded-3 mt-3"
+            href="/manage/projects/progress/?status=&org=${d.org.id}">
+           <i class="bi bi-graph-up-arrow me-1"></i>{% trans "Open in Progress Tracking" %}</a>`;
+    } catch (e) {
+      ocBody.innerHTML = '<div class="alert alert-danger">{% trans "Could not load data." %}</div>';
+    }
+  }
+
+  document.querySelectorAll('.funder-row').forEach(row => {
+    row.addEventListener('click', () => open(row.dataset.id));
+    row.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(row.dataset.id); }
+    });
+  });
+})();
+</script>
 {% endblock %}

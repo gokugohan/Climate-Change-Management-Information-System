@@ -43,6 +43,7 @@ urlpatterns = [
     ),
     # Funding partners
     path("funders/", views.FunderListView.as_view(), name="funder-list"),
+    path("funders/<int:pk>/projects/", views.FunderProjectsView.as_view(), name="funder-projects"),
     path("funders/new/", views.FunderCreateView.as_view(), name="funder-create"),
     path("funders/<int:pk>/edit/", views.FunderUpdateView.as_view(), name="funder-update"),
     path("funders/<int:pk>/delete/", views.FunderDeleteView.as_view(), name="funder-delete"),
