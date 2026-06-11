@@ -202,22 +202,6 @@ class ProjectListView(LoginRequiredMixin, ListView):
         return ctx
 
 
-class ProjectMapView(LoginRequiredMixin, TemplateView):
-    """Full-width project map with risk overlay and filters."""
-
-    template_name = "management/project_map.html"
-
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx["municipalities"] = AdministrativeArea.objects.filter(
-            level=AdminLevel.MUNICIPALITY
-        ).order_by("name")
-        ctx["statuses"] = ProjectStatus.choices
-        ctx["cur_municipality"] = self.request.GET.get("municipality", "")
-        ctx["cur_status"] = self.request.GET.get("status", "")
-        return ctx
-
-
 class ProjectDetailView(LoginRequiredMixin, DetailView):
     model = Project
     template_name = "management/project_detail.html"

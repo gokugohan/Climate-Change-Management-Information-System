@@ -41,7 +41,7 @@ class BaseViewTest(TestCase):
 class RBACMatrixTests(BaseViewTest):
     READ_PAGES = [
         "/manage/", "/manage/projects/",
-        "/manage/projects/progress/", "/manage/projects/map/",
+        "/manage/projects/progress/",
         "/manage/funders/", "/manage/budget/", "/manage/climate-risk/",
         "/manage/risk-zones/", "/manage/areas/", "/manage/reports/",
         "/manage/gis/",
@@ -52,6 +52,8 @@ class RBACMatrixTests(BaseViewTest):
         r = self.client.get("/manage/projects/dashboard/")
         self.assertEqual((r.status_code, r["Location"]), (301, "/manage/"))
         r = self.client.get("/dashboard/")
+        self.assertEqual((r.status_code, r["Location"]), (301, "/manage/gis/"))
+        r = self.client.get("/manage/projects/map/")
         self.assertEqual((r.status_code, r["Location"]), (301, "/manage/gis/"))
 
     def test_anonymous_redirected_to_login(self):

@@ -15,7 +15,11 @@ urlpatterns = [
         RedirectView.as_view(pattern_name="management:home", permanent=True),
     ),
     path("projects/progress/", views.ProgressListView.as_view(), name="progress-list"),
-    path("projects/map/", views.ProjectMapView.as_view(), name="projects-map"),
+    # Project map superseded by the GIS dashboard.
+    path(
+        "projects/map/",
+        RedirectView.as_view(pattern_name="dashboard:national-map", permanent=True),
+    ),
     path("projects/new/", views.ProjectCreateView.as_view(), name="project-create"),
     path("projects/<int:pk>/", views.ProjectDetailView.as_view(), name="project-detail"),
     path("projects/<int:pk>/edit/", views.ProjectUpdateView.as_view(), name="project-update"),

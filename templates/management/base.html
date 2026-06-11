@@ -60,11 +60,19 @@
 
   <nav class="sidebar-nav">
     <ul class="nav-menu">
+      <li class="nav-heading">{% trans "Overview" %}</li>
       <li class="nav-item">
         <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'management:home' %}" data-sidebar-tooltip="{% trans 'Dashboard' %}">
           <i class="bi bi-speedometer2"></i><span>{% trans "Dashboard" %}</span>
         </a>
       </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.resolver_match.namespace == 'dashboard' %}active{% endif %}" href="{% url 'dashboard:national-map' %}" data-sidebar-tooltip="{% trans 'GIS Dashboard' %}">
+          <i class="bi bi-globe-americas"></i><span>{% trans "GIS Dashboard" %}</span>
+        </a>
+      </li>
+
+      <li class="nav-heading">{% trans "Portfolio" %}</li>
       <li class="nav-item has-submenu">
         <a class="nav-link" href="#" aria-expanded="false" data-sidebar-tooltip="{% trans 'Projects' %}">
           <i class="bi bi-folder2-open"></i><span>{% trans "Projects" %}</span>
@@ -73,7 +81,6 @@
         <ul class="nav-submenu">
           <li><a class="nav-link {% if request.resolver_match.url_name|slice:':8' == 'project-' %}active{% endif %}" href="{% url 'management:project-list' %}">{% trans "Project List" %}</a></li>
           <li><a class="nav-link {% if 'progress' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'management:progress-list' %}">{% trans "Progress Tracking" %}</a></li>
-          <li><a class="nav-link {% if request.resolver_match.url_name == 'projects-map' %}active{% endif %}" href="{% url 'management:projects-map' %}">{% trans "Map" %}</a></li>
         </ul>
       </li>
       <li class="nav-item">
@@ -81,6 +88,8 @@
           <i class="bi bi-bank"></i><span>{% trans "Funding Partners" %}</span>
         </a>
       </li>
+
+      <li class="nav-heading">{% trans "Analytics" %}</li>
       <li class="nav-item">
         <a class="nav-link {% if request.resolver_match.url_name == 'budget-dashboard' %}active{% endif %}" href="{% url 'management:budget-dashboard' %}" data-sidebar-tooltip="{% trans 'Budget' %}">
           <i class="bi bi-cash-coin"></i><span>{% trans "Budget" %}</span>
@@ -92,6 +101,13 @@
         </a>
       </li>
       <li class="nav-item">
+        <a class="nav-link {% if 'report' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'management:report-hub' %}" data-sidebar-tooltip="{% trans 'Reports' %}">
+          <i class="bi bi-file-earmark-bar-graph"></i><span>{% trans "Reports" %}</span>
+        </a>
+      </li>
+
+      <li class="nav-heading">{% trans "GIS Data" %}</li>
+      <li class="nav-item">
         <a class="nav-link {% if 'riskzone' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'management:riskzone-list' %}" data-sidebar-tooltip="{% trans 'Risk Zones' %}">
           <i class="bi bi-exclamation-triangle"></i><span>{% trans "Risk Zones" %}</span>
         </a>
@@ -101,6 +117,10 @@
           <i class="bi bi-map"></i><span>{% trans "Boundaries" %}</span>
         </a>
       </li>
+
+      {% if user.is_admin_role or user.is_auditor %}
+      <li class="nav-heading">{% trans "Administration" %}</li>
+      {% endif %}
       {% if user.is_admin_role %}
       <li class="nav-item">
         <a class="nav-link {% if 'user' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'management:user-list' %}" data-sidebar-tooltip="{% trans 'Users' %}">
@@ -108,11 +128,6 @@
         </a>
       </li>
       {% endif %}
-      <li class="nav-item">
-        <a class="nav-link {% if 'report' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'management:report-hub' %}" data-sidebar-tooltip="{% trans 'Reports' %}">
-          <i class="bi bi-file-earmark-bar-graph"></i><span>{% trans "Reports" %}</span>
-        </a>
-      </li>
       {% if user.is_admin_role or user.is_auditor %}
       <li class="nav-item">
         <a class="nav-link {% if request.resolver_match.url_name == 'audit-trail' %}active{% endif %}" href="{% url 'management:audit-trail' %}" data-sidebar-tooltip="{% trans 'Audit Trail' %}">
@@ -120,11 +135,6 @@
         </a>
       </li>
       {% endif %}
-      <li class="nav-item">
-        <a class="nav-link {% if request.resolver_match.namespace == 'dashboard' %}active{% endif %}" href="{% url 'dashboard:national-map' %}" data-sidebar-tooltip="{% trans 'GIS Dashboard' %}">
-          <i class="bi bi-globe-americas"></i><span>{% trans "GIS Dashboard" %}</span>
-        </a>
-      </li>
     </ul>
   </nav>
 
