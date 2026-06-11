@@ -83,6 +83,16 @@
         </a>
       </li>
       <li class="nav-item">
+        <a class="nav-link {% if request.resolver_match.url_name == 'budget-dashboard' %}active{% endif %}" href="{% url 'management:budget-dashboard' %}" data-sidebar-tooltip="{% trans 'Budget' %}">
+          <i class="bi bi-cash-coin"></i><span>{% trans "Budget" %}</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.resolver_match.url_name == 'risk-dashboard' %}active{% endif %}" href="{% url 'management:risk-dashboard' %}" data-sidebar-tooltip="{% trans 'Climate Risk' %}">
+          <i class="bi bi-shield-exclamation"></i><span>{% trans "Climate Risk" %}</span>
+        </a>
+      </li>
+      <li class="nav-item">
         <a class="nav-link {% if 'riskzone' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'management:riskzone-list' %}" data-sidebar-tooltip="{% trans 'Risk Zones' %}">
           <i class="bi bi-exclamation-triangle"></i><span>{% trans "Risk Zones" %}</span>
         </a>

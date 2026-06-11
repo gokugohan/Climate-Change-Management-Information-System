@@ -1,0 +1,184 @@
+{% extends "management/base.html" %}
+{% load i18n humanize %}
+{% block title %}{% trans "Climate Risk Dashboard" %} — CCMIS{% endblock %}
+{% block content %}
+
+{% include "management/_page_header.html" with page_title=_("Climate Risk Dashboard") %}
+
+<!-- Stats Row -->
+<div class="dashboard-grid dashboard-grid-4">
+  <div class="card widget-stat">
+    <div class="widget-stat-header">
+      <div>
+        <div class="widget-stat-value">{{ kpi_zones }}</div>
+        <div class="widget-stat-label">{% trans "Risk Zones" %}</div>
+      </div>
+      <div class="widget-stat-icon danger"><i class="bi bi-exclamation-triangle"></i></div>
+    </div>
+    <div class="widget-stat-change neutral"><i class="bi bi-map"></i> {% trans "mapped nationwide" %}</div>
+  </div>
+  <div class="card widget-stat">
+    <div class="widget-stat-header">
+      <div>
+        <div class="widget-stat-value">{{ kpi_at_risk }}</div>
+        <div class="widget-stat-label">{% trans "Projects Exposed" %}</div>
+      </div>
+      <div class="widget-stat-icon warning"><i class="bi bi-geo-alt"></i></div>
+    </div>
+    <div class="widget-stat-change negative"><i class="bi bi-pie-chart"></i> {{ kpi_pct }}% {% trans "of the portfolio" %}</div>
+  </div>
+  <div class="card widget-stat">
+    <div class="widget-stat-header">
+      <div>
+        <div class="widget-stat-value">${{ kpi_budget|floatformat:0|intcomma }}</div>
+        <div class="widget-stat-label">{% trans "Budget Exposed" %}</div>
+      </div>
+      <div class="widget-stat-icon primary"><i class="bi bi-bank"></i></div>
+    </div>
+    <div class="widget-stat-change neutral"><i class="bi bi-cash-stack"></i> {% trans "committed in risk zones" %}</div>
+  </div>
+  <div class="card widget-stat">
+    <div class="widget-stat-header">
+      <div>
+        <div class="widget-stat-value">{{ high_risk_total }}</div>
+        <div class="widget-stat-label">{% trans "In HIGH-Risk Zones" %}</div>
+      </div>
+      <div class="widget-stat-icon danger"><i class="bi bi-shield-exclamation"></i></div>
+    </div>
+    <div class="widget-stat-change negative"><i class="bi bi-arrow-up"></i> {% trans "priority for safeguards review" %}</div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="row g-4 mb-4 mt-0">
+  <div class="col-12 col-xl-5">
+    <div class="card h-100">
+      <div class="card-header"><h5 class="card-title mb-0">{% trans "Projects exposed by hazard" %}</h5></div>
+      <div class="card-body"><canvas id="hazardProjectsChart" height="190"></canvas></div>
+    </div>
+  </div>
+  <div class="col-12 col-xl-4">
+    <div class="card h-100">
+      <div class="card-header"><h5 class="card-title mb-0">{% trans "Budget exposed by hazard (USD)" %}</h5></div>
+      <div class="card-body"><canvas id="hazardBudgetChart" height="190"></canvas></div>
+    </div>
+  </div>
+  <div class="col-12 col-xl-3">
+    <div class="card h-100">
+      <div class="card-header"><h5 class="card-title mb-0">{% trans "Zones by risk level" %}</h5></div>
+      <div class="card-body d-flex align-items-center justify-content-center">
+        <canvas id="levelChart" style="max-height:200px;"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Hazard table + high risk list -->
+<div class="row g-4">
+  <div class="col-12 col-xl-5">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">{% trans "Exposure by hazard" %}</h5>
+        <a href="{% url 'management:report-risk' %}" class="btn btn-sm btn-link">{% trans "Full report" %}</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+          <thead><tr>
+            <th>{% trans "Hazard" %}</th><th class="text-end">{% trans "Zones" %}</th>
+            <th class="text-end">{% trans "High" %}</th><th class="text-end">{% trans "Projects" %}</th>
+            <th class="text-end">{% trans "Budget" %}</th>
+          </tr></thead>
+          <tbody>
+            {% for h in hazards %}
+            <tr>
+              <td class="fw-medium">{{ h.hazard }}</td>
+              <td class="text-end">{{ h.zones }}</td>
+              <td class="text-end">{% if h.high_zones %}<span class="badge text-bg-danger">{{ h.high_zones }}</span>{% else %}—{% endif %}</td>
+              <td class="text-end">{{ h.projects }}</td>
+              <td class="text-end"><small>${{ h.budget|floatformat:0|intcomma }}</small></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-7">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">{% trans "Projects in HIGH-risk zones" %}
+          <span class="badge text-bg-danger">{{ high_risk_total }}</span></h5>
+        <a href="{% url 'management:projects-map' %}" class="btn btn-sm btn-link">{% trans "Map view" %}</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+          <thead><tr>
+            <th>{% trans "Project" %}</th><th>{% trans "Municipality" %}</th>
+            <th>{% trans "Status" %}</th><th>{% trans "Tracking" %}</th>
+          </tr></thead>
+          <tbody>
+            {% for p in high_risk_projects %}
+            <tr>
+              <td><a class="fw-medium text-decoration-none" href="{% url 'management:project-detail' p.pk %}">{{ p.title|truncatechars:42 }}</a></td>
+              <td>{{ p.municipality.name }}</td>
+              <td>
+                {% if p.status == 'ACTIVE' %}<span class="badge text-bg-success">{{ p.get_status_display }}</span>
+                {% elif p.status == 'PLANNED' %}<span class="badge text-bg-info">{{ p.get_status_display }}</span>
+                {% elif p.status == 'ON_HOLD' %}<span class="badge text-bg-warning">{{ p.get_status_display }}</span>
+                {% else %}<span class="badge text-bg-secondary">{{ p.get_status_display }}</span>{% endif %}
+              </td>
+              <td>{% include "management/_tracking_badge.html" with status=p.tracking_status %}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4">
+              <div class="empty-state"><i class="bi bi-shield-check"></i>
+                <div class="fw-medium">{% trans "No projects in high-risk zones" %}</div>
+              </div>
+            </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ chart_hazards|json_script:"chart-hazards" }}
+{{ chart_levels|json_script:"chart-levels" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  const get = id => JSON.parse(document.getElementById(id).textContent);
+  Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+  const hz = get('chart-hazards');
+
+  new Chart(document.getElementById('hazardProjectsChart'), {
+    type: 'bar',
+    data: { labels: hz.labels, datasets: [{ label: '{% trans "Projects" %}',
+      data: hz.projects, backgroundColor: '#f59e0b', borderRadius: 4 }]},
+    options: { indexAxis: 'y', plugins: { legend: { display: false } } },
+  });
+
+  new Chart(document.getElementById('hazardBudgetChart'), {
+    type: 'bar',
+    data: { labels: hz.labels, datasets: [{ label: '{% trans "Budget (USD)" %}',
+      data: hz.budget, backgroundColor: '#dc2626', borderRadius: 4 }]},
+    options: { indexAxis: 'y', plugins: { legend: { display: false } },
+      scales: { x: { ticks: { callback: v => '$' + Number(v).toLocaleString() } } } },
+  });
+
+  const lv = get('chart-levels');
+  const LEVEL_COLORS = { LOW: '#16a34a', MEDIUM: '#f59e0b', HIGH: '#dc2626' };
+  new Chart(document.getElementById('levelChart'), {
+    type: 'doughnut',
+    data: { labels: lv.labels, datasets: [{ data: lv.counts,
+      backgroundColor: lv.labels.map(l => LEVEL_COLORS[l] || '#94a3b8'), borderWidth: 0 }]},
+    options: { plugins: { legend: { position: 'bottom' } }, cutout: '62%' },
+  });
+})();
+</script>
+{% endblock %}

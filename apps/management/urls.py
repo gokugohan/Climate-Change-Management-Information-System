@@ -1,7 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
-from . import views, views_reports
+from . import views, views_dashboards, views_reports
 
 app_name = "management"
 
@@ -50,6 +50,9 @@ urlpatterns = [
     path("areas/new/", views.AreaCreateView.as_view(), name="area-create"),
     path("areas/<int:pk>/edit/", views.AreaUpdateView.as_view(), name="area-update"),
     path("areas/<int:pk>/delete/", views.AreaDeleteView.as_view(), name="area-delete"),
+    # Analytical dashboards (PRD §7.3 / §7.4)
+    path("climate-risk/", views_dashboards.RiskDashboardView.as_view(), name="risk-dashboard"),
+    path("budget/", views_dashboards.BudgetDashboardView.as_view(), name="budget-dashboard"),
     # Reports (PRD §9)
     path("reports/", views_reports.ReportHubView.as_view(), name="report-hub"),
     path("reports/annual/", views_reports.AnnualReportView.as_view(), name="report-annual"),
