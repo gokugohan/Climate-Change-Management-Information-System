@@ -1,0 +1,328 @@
+{% extends "management/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Administrative Areas" %} — CCMIS{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<style>
+  .kpi-chip .stat-card-icon { width: 42px; height: 42px; font-size: 1.1rem; }
+  .area-split { --panel-h: clamp(480px, calc(100vh - 350px), 780px); }
+  #areaMap { height: var(--panel-h); border-radius: .5rem; z-index: 0; }
+  .muni-panel { height: var(--panel-h); display: flex; flex-direction: column; }
+  .muni-panel .panel-search { flex: 0 0 auto; }
+  .muni-panel .panel-list { flex: 1 1 auto; overflow-y: auto; }
+  .muni-row { cursor: pointer; border-left: 3px solid transparent; transition: background .12s ease, border-color .12s ease; }
+  .muni-row:hover { background: rgba(16,185,129,.07); border-left-color: #10b981; }
+  .muni-row.active { background: rgba(16,185,129,.12); border-left-color: #047857; }
+  .muni-row .row-actions { opacity: 0; transition: opacity .12s ease; }
+  .muni-row:hover .row-actions { opacity: 1; }
+  .map-legend { position: absolute; bottom: 14px; left: 14px; z-index: 500;
+                background: rgba(255,255,255,.92); border-radius: .4rem; padding: .45rem .7rem;
+                font-size: .78rem; box-shadow: 0 1px 6px rgba(0,0,0,.2); }
+  .map-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; }
+  [data-theme="dark"] .map-legend { background: rgba(15,23,42,.92); color: #e2e8f0; }
+  .map-mode { position: absolute; top: 14px; right: 14px; z-index: 500; box-shadow: 0 1px 6px rgba(0,0,0,.2); }
+  .leaflet-tooltip.muni-tip { font-weight: 500; }
+  #areaOffcanvas { width: 460px; max-width: 92vw; }
+  .suco-list .list-group-item { padding: .35rem .75rem; font-size: .9rem; }
+</style>
+{% endblock %}
+{% block content %}
+
+{% if user.is_admin_role %}
+  {% url 'management:area-create' as create_url %}
+  {% include "management/_page_header.html" with page_title=_("Administrative Areas") header_action_url=create_url header_action_label=_("New area") %}
+{% else %}
+  {% include "management/_page_header.html" with page_title=_("Administrative Areas") %}
+{% endif %}
+
+<!-- KPI strip -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon primary"><i class="bi bi-map"></i></div>
+      <div><div class="h4 mb-0">{{ municipalities|length }}</div>
+        <small class="text-muted">{% trans "Municipalities" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon success"><i class="bi bi-geo-alt"></i></div>
+      <div><div class="h4 mb-0">{{ total_posts }}</div>
+        <small class="text-muted">{% trans "Administrative posts" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon warning"><i class="bi bi-houses"></i></div>
+      <div><div class="h4 mb-0">{{ total_sucos }}</div>
+        <small class="text-muted">{% trans "Sucos (villages)" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon danger"><i class="bi bi-star"></i></div>
+      <div><div class="h4 mb-0">{{ total_special }}</div>
+        <small class="text-muted">{% trans "Special region (RAEOA)" %}</small></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- Split view: map + municipality panel -->
+<div class="row g-3 area-split">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-body p-2 position-relative">
+        <div id="areaMap"></div>
+        <div class="map-mode btn-group btn-group-sm" role="group" aria-label="{% trans 'Map layer' %}">
+          <button type="button" class="btn btn-light active" data-mode="none">{% trans "Boundaries" %}</button>
+          <button type="button" class="btn btn-light" data-mode="projects">{% trans "Projects" %}</button>
+          <button type="button" class="btn btn-light" data-mode="budget">{% trans "Budget" %}</button>
+        </div>
+        <div class="map-legend" id="mapLegend"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card muni-panel">
+      <div class="card-header panel-search">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="search" id="muniSearch" class="form-control"
+                 placeholder="{% trans 'Filter municipalities…' %}" autocomplete="off">
+        </div>
+      </div>
+      <div class="panel-list list-group list-group-flush" id="muniList">
+        {% for m in municipalities %}
+        <div class="list-group-item muni-row" data-id="{{ m.pk }}" data-name="{{ m.name|lower }}"
+             role="button" tabindex="0">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-medium">{{ m.name }}
+                {% if m.is_special_region %}<span class="badge text-bg-warning ms-1">RAEOA</span>{% endif %}
+              </div>
+              <small class="text-muted"><code>{{ m.code|default:"—" }}</code></small>
+            </div>
+            <div class="text-end">
+              <div>
+                <span class="badge rounded-pill text-bg-light border">{{ m.post_count }} <i class="bi bi-geo-alt"></i></span>
+                <span class="badge rounded-pill text-bg-light border">{{ m.suco_count }} <i class="bi bi-houses"></i></span>
+              </div>
+              {% if user.is_admin_role %}
+              <div class="row-actions mt-1" onclick="event.stopPropagation()">
+                <a class="btn btn-sm btn-link p-0 me-2" href="{% url 'management:area-update' m.pk %}"
+                   title="{% trans 'Edit' %}"><i class="bi bi-pencil"></i></a>
+                <a class="btn btn-sm btn-link text-danger p-0" href="{% url 'management:area-delete' m.pk %}"
+                   title="{% trans 'Delete' %}"><i class="bi bi-trash"></i></a>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Offcanvas: posts & sucos of the selected municipality -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="areaOffcanvas" aria-labelledby="areaOffcanvasLabel">
+  <div class="offcanvas-header border-bottom">
+    <div>
+      <h5 class="offcanvas-title mb-0" id="areaOffcanvasLabel">…</h5>
+      <small class="text-muted" id="areaOffcanvasSub"></small>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
+  </div>
+  <div class="offcanvas-body" id="areaOffcanvasBody"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(function () {
+  const IS_ADMIN = {{ user.is_admin_role|yesno:"true,false" }};
+  const esc = s => String(s ?? '').replace(/[&<>"']/g,
+      c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  /* ---------- map ---------- */
+  const map = L.map('areaMap', { zoomSnap: 0.25 }).setView([-8.8, 125.9], 8);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18, attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  /* ---------- choropleth modes ---------- */
+  let mode = 'none';
+  const PALETTE = ['#d1fae5', '#6ee7b7', '#34d399', '#059669', '#064e3b'];
+  let maxProjects = 1, maxBudget = 1;
+
+  const valueOf = f => mode === 'projects' ? f.properties.project_count
+                     : mode === 'budget'   ? f.properties.budget_allocated : 0;
+  const maxOf = () => mode === 'projects' ? maxProjects : maxBudget;
+
+  function bucketColor(v, max) {
+    if (!v) return '#f8fafc';
+    const i = Math.min(PALETTE.length - 1, Math.floor((v / max) * PALETTE.length));
+    return PALETTE[i];
+  }
+
+  const styleBase = f => mode === 'none'
+    ? { color: f.properties.is_special_region ? '#b45309' : '#047857', weight: 1.4,
+        fillColor: f.properties.is_special_region ? '#f59e0b' : '#10b981', fillOpacity: 0.10 }
+    : { color: '#ffffff', weight: 1.2,
+        fillColor: bucketColor(valueOf(f), maxOf()), fillOpacity: 0.75 };
+  const styleHover = { weight: 2.5, color: '#0f172a' };
+  const styleActive = { weight: 3, color: '#1d4ed8' };
+
+  const fmtMoney = v => '$' + Number(v).toLocaleString(undefined, {maximumFractionDigits: 0});
+
+  function renderLegend() {
+    const el = document.getElementById('mapLegend');
+    if (mode === 'none') {
+      el.innerHTML = `<div><i style="background:#10b981"></i>{% trans "Municipality" %}</div>
+                      <div><i style="background:#f59e0b"></i>{% trans "RAEOA special region" %}</div>`;
+      return;
+    }
+    const max = maxOf();
+    const label = mode === 'projects' ? '{% trans "Projects" %}' : '{% trans "Allocated budget" %}';
+    const fmt = mode === 'projects' ? (v => Math.round(v)) : fmtMoney;
+    el.innerHTML = `<div class="fw-medium mb-1">${label}</div>` +
+      `<div><i style="background:#f8fafc;border:1px solid #cbd5e1"></i>0</div>` +
+      PALETTE.map((c, i) =>
+        `<div><i style="background:${c}"></i>&le; ${fmt(((i + 1) / PALETTE.length) * max)}</div>`).join('');
+  }
+
+  document.querySelectorAll('.map-mode [data-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.map-mode .btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      mode = btn.dataset.mode;
+      if (geoLayer) geoLayer.setStyle(styleBase);
+      if (activeId && layersById[activeId]) layersById[activeId].setStyle(styleActive);
+      renderLegend();
+    });
+  });
+
+  const layersById = {};
+  let activeId = null;
+  let geoLayer = null;
+
+  fetch('{% url "management:area-boundaries" %}', {credentials: 'same-origin'})
+    .then(r => r.json())
+    .then(data => {
+      maxProjects = Math.max(1, ...data.features.map(f => f.properties.project_count));
+      maxBudget = Math.max(1, ...data.features.map(f => f.properties.budget_allocated));
+      geoLayer = L.geoJSON(data, {
+        style: styleBase,
+        onEachFeature: (f, layer) => {
+          layersById[f.properties.id] = layer;
+          layer.bindTooltip(
+            `<strong>${esc(f.properties.name)}</strong><br>` +
+            `${f.properties.post_count} {% trans "posts" %} · ${f.properties.suco_count} {% trans "sucos" %}<br>` +
+            `${f.properties.project_count} {% trans "projects" %} · ${fmtMoney(f.properties.budget_allocated)}`,
+            { sticky: true, className: 'muni-tip' });
+          layer.on('mouseover', () => { if (f.properties.id !== activeId) layer.setStyle(styleHover); highlightRow(f.properties.id, true); });
+          layer.on('mouseout',  () => { if (f.properties.id !== activeId) geoLayer.resetStyle(layer); highlightRow(f.properties.id, false); });
+          layer.on('click', () => select(f.properties.id, f.properties.name));
+        },
+      }).addTo(map);
+      map.fitBounds(geoLayer.getBounds(), { padding: [12, 12] });
+      renderLegend();
+    });
+
+  /* ---------- list panel ---------- */
+  const rows = Array.from(document.querySelectorAll('.muni-row'));
+  function highlightRow(id, on) {
+    const row = rows.find(r => r.dataset.id === String(id));
+    if (row && !row.classList.contains('active')) row.style.background = on ? 'rgba(16,185,129,.07)' : '';
+  }
+  rows.forEach(row => {
+    const id = row.dataset.id;
+    row.addEventListener('mouseenter', () => { const l = layersById[id]; if (l && +id !== activeId) l.setStyle(styleHover); });
+    row.addEventListener('mouseleave', () => { const l = layersById[id]; if (l && +id !== activeId) geoLayer && geoLayer.resetStyle(l); });
+    row.addEventListener('click', () => select(id, row.querySelector('.fw-medium').childNodes[0].textContent.trim()));
+    row.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.click(); }
+    });
+  });
+
+  document.getElementById('muniSearch').addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase();
+    rows.forEach(r => r.classList.toggle('d-none', q && !r.dataset.name.includes(q)));
+  });
+
+  /* ---------- selection + offcanvas ---------- */
+  const offcanvas = new bootstrap.Offcanvas(document.getElementById('areaOffcanvas'));
+  const ocBody = document.getElementById('areaOffcanvasBody');
+  const ocTitle = document.getElementById('areaOffcanvasLabel');
+  const ocSub = document.getElementById('areaOffcanvasSub');
+
+  const editBtn = id => IS_ADMIN
+      ? `<a class="btn btn-sm btn-link p-0 ms-2" href="/manage/areas/${id}/edit/"
+           onclick="event.stopPropagation()" title="{% trans 'Edit' %}"><i class="bi bi-pencil"></i></a>`
+      : '';
+
+  function renderChildren(data) {
+    ocSub.textContent = (data.municipality.code || '') +
+        ` · ${data.posts.length} {% trans "administrative posts" %}`;
+    if (!data.posts.length) {
+      ocBody.innerHTML = '<p class="text-muted">{% trans "No administrative posts recorded." %}</p>';
+      return;
+    }
+    ocBody.innerHTML = `<div class="accordion accordion-flush" id="postsAccordion">` +
+      data.posts.map(p => `
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#post-${p.id}">
+              <i class="bi bi-geo-alt me-2 text-primary"></i>${esc(p.name)}
+              <span class="badge text-bg-secondary ms-2">${p.sucos.length} {% trans "sucos" %}</span>
+            </button>
+          </h2>
+          <div id="post-${p.id}" class="accordion-collapse collapse" data-bs-parent="#postsAccordion">
+            <div class="accordion-body p-0">
+              <ul class="list-group list-group-flush suco-list">
+                ${p.sucos.map(s => `
+                  <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-house-door me-2 text-muted"></i>${esc(s.name)}</span>
+                    <span><code class="small text-muted">${esc(s.code || '')}</code>${editBtn(s.id)}</span>
+                  </li>`).join('')}
+                ${!p.sucos.length ? '<li class="list-group-item text-muted">{% trans "No sucos." %}</li>' : ''}
+              </ul>
+            </div>
+          </div>
+        </div>`).join('') + `</div>`;
+  }
+
+  async function select(id, name) {
+    id = +id;
+    // map state
+    if (activeId && layersById[activeId] && geoLayer) geoLayer.resetStyle(layersById[activeId]);
+    activeId = id;
+    const layer = layersById[id];
+    if (layer) {
+      layer.setStyle(styleActive);
+      map.fitBounds(layer.getBounds(), { padding: [30, 30] });
+    }
+    // list state
+    rows.forEach(r => { r.classList.toggle('active', r.dataset.id === String(id)); r.style.background = ''; });
+    // offcanvas
+    ocTitle.textContent = name;
+    ocSub.textContent = '';
+    ocBody.innerHTML = `<div class="text-center text-muted py-5">
+        <div class="spinner-border spinner-border-sm me-2"></div>{% trans "Loading…" %}</div>`;
+    offcanvas.show();
+    try {
+      const r = await fetch(`/manage/areas/${id}/children/`, {credentials: 'same-origin'});
+      if (!r.ok) throw new Error(r.status);
+      renderChildren(await r.json());
+    } catch (e) {
+      ocBody.innerHTML = '<div class="alert alert-danger">{% trans "Could not load data." %}</div>';
+    }
+  }
+})();
+</script>
+{% endblock %}

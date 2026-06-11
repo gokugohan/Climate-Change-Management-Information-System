@@ -1,0 +1,14 @@
+{% extends "management/base.html" %}
+{% load i18n %}
+{% block title %}{{ title }} — CCMIS{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{{ title }}</h1>
+<div class="card"><div class="card-body" style="max-width:640px;">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% include "management/_form_fields.html" %}
+    <button class="btn btn-primary rounded-3 px-4" type="submit">{% trans "Save" %}</button>
+    <a class="btn btn-outline-secondary rounded-3" href="{{ back_url|default:'javascript:history.back()' }}">{% trans "Cancel" %}</a>
+  </form>
+</div></div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "management/base.html" %}
+{% load i18n %}
+{% block title %}{{ title }} — CCMIS{% endblock %}
+{% block content %}
+
+<div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div>
+    <h1 class="page-title">{{ title }}</h1>
+    <nav class="breadcrumb">
+      <a href="{% url 'management:home' %}" class="breadcrumb-item">CCMIS</a>
+      <a href="{% url 'management:report-hub' %}" class="breadcrumb-item">{% trans "Reports" %}</a>
+      <span class="breadcrumb-item active">{{ title }}</span>
+    </nav>
+  </div>
+  {% if can_export %}
+  <div class="d-flex gap-2">
+    <a class="btn btn-primary rounded-3 px-4" href="?{{ request.GET.urlencode }}{% if request.GET %}&{% endif %}format=pdf">
+      <i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+    <a class="btn btn-outline-secondary rounded-3" href="?{{ request.GET.urlencode }}{% if request.GET %}&{% endif %}format=xlsx">
+      <i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+  </div>
+  {% endif %}
+</div>
+
+<p class="text-muted small mb-3">
+  {% trans "Generated" %} {{ generated_at|date:"Y-m-d H:i" }} · {{ generated_by }}
+  · {% trans "National Directorate for Climate Change (NDCC), Timor-Leste" %}
+</p>
+
+{% include body_template %}
+{% endblock %}

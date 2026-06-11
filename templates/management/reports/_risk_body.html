@@ -1,0 +1,40 @@
+{% load i18n humanize %}
+<h2>{% trans "Exposure by hazard" %}</h2>
+<table class="table">
+  <thead><tr>
+    <th>{% trans "Hazard" %}</th>
+    <th class="text-end">{% trans "Risk zones" %}</th>
+    <th class="text-end">{% trans "High-risk zones" %}</th>
+    <th class="text-end">{% trans "Projects exposed" %}</th>
+    <th class="text-end">{% trans "Budget exposed (USD)" %}</th>
+  </tr></thead>
+  <tbody>
+    {% for h in data.hazards %}
+      <tr>
+        <td>{{ h.hazard }}</td>
+        <td class="text-end">{{ h.zones }}</td>
+        <td class="text-end">{{ h.high_zones }}</td>
+        <td class="text-end">{{ h.projects }}</td>
+        <td class="text-end">${{ h.budget|floatformat:0|intcomma }}</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>{% trans "Projects in HIGH-risk zones" %}</h2>
+<table class="table">
+  <thead><tr>
+    <th>{% trans "Project" %}</th><th>{% trans "Municipality" %}</th>
+    <th>{% trans "Status" %}</th><th class="text-end">{% trans "Progress" %}</th>
+  </tr></thead>
+  <tbody>
+    {% for p in data.high_risk_projects %}
+      <tr>
+        <td>{{ p.title|truncatechars:48 }}</td>
+        <td>{{ p.municipality.name }}</td>
+        <td><span class="badge text-bg-secondary">{{ p.get_status_display }}</span></td>
+        <td class="text-end">{{ p.current_progress }}%</td>
+      </tr>
+    {% empty %}<tr><td colspan="4" class="text-muted">{% trans "No projects located in high-risk zones." %}</td></tr>{% endfor %}
+  </tbody>
+</table>

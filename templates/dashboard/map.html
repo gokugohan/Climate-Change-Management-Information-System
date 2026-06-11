@@ -1,0 +1,179 @@
+{% extends "management/base.html" %}
+{% load i18n humanize %}
+{% block title %}{% trans "National GIS Dashboard" %} — CCMIS{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<style>
+  /* Full-bleed map: the map IS the page (CLAUDE.md GIS rule: full-width map layout) */
+  .main .main-content { padding: 0 !important; max-width: none !important; }
+  #gisMap { height: calc(100vh - var(--header-height, 60px)); border-radius: 0; z-index: 0; }
+  .map-wrap { position: relative; }
+  /* Floating KPI cards (CLAUDE.md GIS rules) */
+  .map-kpis { position: absolute; top: 16px; left: 16px; z-index: 500;
+              display: flex; gap: .5rem; flex-wrap: wrap; max-width: calc(100% - 320px); }
+  .map-kpi { background: rgba(255,255,255,.93); border-radius: .75rem; padding: .5rem .85rem;
+             box-shadow: 0 1px 6px rgba(0,0,0,.18); min-width: 110px; }
+  .map-kpi .v { font-weight: 700; font-size: 1.05rem; line-height: 1.1; }
+  .map-kpi .l { font-size: .72rem; color: #64748b; }
+  [data-theme="dark"] .map-kpi { background: rgba(15,23,42,.93); }
+  [data-theme="dark"] .map-kpi .l { color: #94a3b8; }
+  /* Layer / filter control panel */
+  .map-panel { position: absolute; top: 16px; right: 16px; z-index: 500; width: 250px;
+               background: rgba(255,255,255,.95); border-radius: .75rem; padding: .8rem .9rem;
+               box-shadow: 0 1px 8px rgba(0,0,0,.2); font-size: .85rem; }
+  [data-theme="dark"] .map-panel { background: rgba(15,23,42,.95); color: #e2e8f0; }
+  .map-legend { position: absolute; bottom: 16px; left: 16px; z-index: 500;
+                background: rgba(255,255,255,.92); border-radius: .5rem; padding: .45rem .7rem;
+                font-size: .78rem; box-shadow: 0 1px 6px rgba(0,0,0,.2); }
+  .map-legend i.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+  .map-legend i.sq { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; opacity: .7; }
+  [data-theme="dark"] .map-legend { background: rgba(15,23,42,.92); color: #e2e8f0; }
+  @media (max-width: 768px) {
+    .map-kpis { max-width: calc(100% - 32px); }
+    .map-kpi { min-width: 90px; padding: .35rem .6rem; }
+    .map-panel { top: auto; bottom: 16px; right: 16px; width: 220px; }
+    .map-legend { display: none; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="map-wrap">
+    <!-- Floating KPI cards -->
+    <div class="map-kpis">
+      <div class="map-kpi"><div class="v">{{ kpi_projects }}</div><div class="l">{% trans "Projects" %}</div></div>
+      <div class="map-kpi"><div class="v text-danger">{{ kpi_at_risk }}</div><div class="l">{% trans "In risk zones" %}</div></div>
+      <div class="map-kpi"><div class="v">{{ kpi_risk_zones }}</div><div class="l">{% trans "Risk zones" %}</div></div>
+      <div class="map-kpi"><div class="v">${{ kpi_allocated|floatformat:0|intcomma }}</div><div class="l">{% trans "Allocated" %}</div></div>
+    </div>
+
+    <!-- Layer & filter control panel -->
+    <div class="map-panel">
+      <div class="fw-semibold mb-2"><i class="bi bi-stack me-1"></i>{% trans "Layers & filters" %}</div>
+      <div class="form-check form-switch mb-1">
+        <input class="form-check-input" type="checkbox" id="lyrProjects" checked>
+        <label class="form-check-label" for="lyrProjects">{% trans "Project markers" %}</label>
+      </div>
+      <div class="form-check form-switch mb-1">
+        <input class="form-check-input" type="checkbox" id="lyrRisk" checked>
+        <label class="form-check-label" for="lyrRisk">{% trans "Risk zones" %}</label>
+      </div>
+      <div class="form-check form-switch mb-2">
+        <input class="form-check-input" type="checkbox" id="lyrBoundaries">
+        <label class="form-check-label" for="lyrBoundaries">{% trans "Municipal boundaries" %}</label>
+      </div>
+      <hr class="my-2">
+      <select class="form-select form-select-sm mb-2" id="fltMuni">
+        <option value="">{% trans "All municipalities" %}</option>
+        {% for m in municipalities %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}
+      </select>
+      <select class="form-select form-select-sm" id="fltStatus">
+        <option value="">{% trans "All statuses" %}</option>
+        {% for value, label in statuses %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+      <div class="text-muted mt-2" id="shownCount"></div>
+    </div>
+
+    <div id="gisMap"></div>
+
+    <div class="map-legend">
+      <div class="fw-medium mb-1">{% trans "Projects" %}</div>
+      <div><i class="dot" style="background:#16a34a"></i>{% trans "Active" %}</div>
+      <div><i class="dot" style="background:#0ea5e9"></i>{% trans "Planned" %}</div>
+      <div><i class="dot" style="background:#f59e0b"></i>{% trans "On hold" %}</div>
+      <div><i class="dot" style="background:#64748b"></i>{% trans "Completed" %}</div>
+      <div class="fw-medium my-1">{% trans "Risk zones" %}</div>
+      <div><i class="sq" style="background:#2563eb"></i>{% trans "Flood" %}</div>
+      <div><i class="sq" style="background:#b45309"></i>{% trans "Landslide" %}</div>
+      <div><i class="sq" style="background:#0891b2"></i>{% trans "Coastal" %}</div>
+      <div><i class="sq" style="background:#dc2626"></i>{% trans "Forest fire" %}</div>
+      <div><i class="sq" style="background:#ca8a04"></i>{% trans "Drought" %}</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(function () {
+  const esc = s => String(s ?? '').replace(/[&<>"']/g,
+      c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  const map = L.map('gisMap', { zoomSnap: 0.25 }).setView([-8.8, 125.9], 8);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18, attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  const STATUS_COLOR = { ACTIVE: '#16a34a', PLANNED: '#0ea5e9', ON_HOLD: '#f59e0b', COMPLETED: '#64748b' };
+  const RISK_COLORS = { FLOOD: '#2563eb', LANDSLIDE: '#b45309', COASTAL: '#0891b2',
+                        FOREST_FIRE: '#dc2626', DROUGHT: '#ca8a04' };
+
+  /* risk zones */
+  const riskLayer = L.geoJSON(null, {
+    style: f => ({ color: RISK_COLORS[f.properties.risk_type] || '#666', weight: 1, fillOpacity: .2 }),
+    onEachFeature: (f, l) => l.bindPopup(
+      `<strong>${esc(f.properties.name)}</strong><br>${f.properties.risk_type} — ${f.properties.risk_level}`),
+  }).addTo(map);
+  fetch('/api/risk-zones/map/', {credentials: 'same-origin'})
+    .then(r => r.json()).then(d => riskLayer.addData(d)).catch(console.error);
+
+  /* municipal boundaries (off by default) */
+  const boundaryLayer = L.geoJSON(null, {
+    style: { color: '#475569', weight: 1, fillOpacity: 0.02, dashArray: '4 3' },
+    onEachFeature: (f, l) => l.bindTooltip(esc(f.properties.name), { sticky: true }),
+  });
+  fetch('/manage/areas/boundaries/', {credentials: 'same-origin'})
+    .then(r => r.json()).then(d => boundaryLayer.addData(d)).catch(console.error);
+
+  /* project markers */
+  let projectsData = null;
+  const projectLayer = L.featureGroup().addTo(map);
+
+  function renderProjects() {
+    if (!projectsData) return;
+    const muni = document.getElementById('fltMuni').value;
+    const status = document.getElementById('fltStatus').value;
+    projectLayer.clearLayers();
+    let shown = 0;
+    projectsData.features.forEach(f => {
+      if (muni && String(f.properties.municipality) !== muni) return;
+      if (status && f.properties.status !== status) return;
+      const [lng, lat] = f.geometry.coordinates;
+      L.circleMarker([lat, lng], {
+        radius: 8, weight: 2, color: '#fff',
+        fillColor: STATUS_COLOR[f.properties.status] || '#64748b', fillOpacity: .95,
+      }).bindPopup(
+        `<strong>${esc(f.properties.title)}</strong><br>` +
+        `${esc(f.properties.municipality_name || '')}<br>` +
+        `${f.properties.status} · $${Number(f.properties.budget_total).toLocaleString()}<br>` +
+        `<a href="/manage/projects/${f.id}/">{% trans "Open project" %}</a>`
+      ).addTo(projectLayer);
+      shown++;
+    });
+    document.getElementById('shownCount').textContent =
+      `${shown} {% trans "projects shown" %}`;
+  }
+
+  fetch('/api/projects/map/', {credentials: 'same-origin'})
+    .then(r => r.json())
+    .then(d => {
+      projectsData = d;
+      renderProjects();
+      if (projectLayer.getLayers().length)
+        map.fitBounds(projectLayer.getBounds(), { padding: [60, 60] });
+    })
+    .catch(console.error);
+
+  /* controls */
+  const toggle = (el, layer) => el.addEventListener('change',
+      e => e.target.checked ? layer.addTo(map) : map.removeLayer(layer));
+  toggle(document.getElementById('lyrProjects'), projectLayer);
+  toggle(document.getElementById('lyrRisk'), riskLayer);
+  toggle(document.getElementById('lyrBoundaries'), boundaryLayer);
+  document.getElementById('fltMuni').addEventListener('change', renderProjects);
+  document.getElementById('fltStatus').addEventListener('change', renderProjects);
+})();
+</script>
+{% endblock %}

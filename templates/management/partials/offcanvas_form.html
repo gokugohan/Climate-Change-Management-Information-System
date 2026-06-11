@@ -1,0 +1,13 @@
+{% load i18n %}
+<h5 class="mb-3">{{ title }}</h5>
+<form hx-post="{{ request.path }}" hx-target="#ocFormBody" hx-swap="innerHTML"
+      hx-encoding="multipart/form-data">
+  {% csrf_token %}
+  {% include "management/_form_fields.html" %}
+  <div class="d-flex gap-2 mt-3">
+    <button class="btn btn-primary rounded-3 px-4" type="submit">
+      <span class="htmx-indicator spinner-border spinner-border-sm me-1"></span>{% trans "Save" %}
+    </button>
+    <button class="btn btn-outline-secondary rounded-3" type="button" data-bs-dismiss="offcanvas">{% trans "Cancel" %}</button>
+  </div>
+</form>

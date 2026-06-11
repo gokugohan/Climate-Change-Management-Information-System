@@ -1,0 +1,43 @@
+{% extends "management/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Users" %} — CCMIS{% endblock %}
+{% block content %}
+
+{% url 'management:user-create' as create_url %}
+{% include "management/_page_header.html" with page_title=_("Users & Roles") header_action_url=create_url header_action_label=_("New user") %}
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light"><tr>
+        <th>{% trans "Username" %}</th><th>{% trans "Email" %}</th><th>{% trans "Role" %}</th>
+        <th>{% trans "Unit" %}</th><th>{% trans "Active" %}</th><th></th>
+      </tr></thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td class="fw-medium">{{ u.username }}
+              {% if u.is_superuser %}<i class="bi bi-shield-lock text-primary ms-1" title="{% trans 'Superuser' %}"></i>{% endif %}
+            </td>
+            <td>{{ u.email|default:"—" }}</td>
+            <td>
+              {% if u.role == 'ADMIN' %}<span class="badge text-bg-primary">{{ u.get_role_display }}</span>
+              {% elif u.role == 'OFFICER' %}<span class="badge text-bg-success">{{ u.get_role_display }}</span>
+              {% elif u.role == 'AUDITOR' %}<span class="badge text-bg-warning">{{ u.get_role_display }}</span>
+              {% else %}<span class="badge text-bg-secondary">{{ u.get_role_display }}</span>{% endif %}
+            </td>
+            <td class="small">{{ u.ministry_unit|default:"—" }}</td>
+            <td>{% if u.is_active %}<i class="bi bi-check-circle text-success"></i>{% else %}<i class="bi bi-dash-circle text-muted"></i>{% endif %}</td>
+            <td class="text-end">
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'management:user-update' u.pk %}"><i class="bi bi-pencil"></i></a>
+              {% if u.pk != user.pk %}
+                <a class="btn btn-sm btn-outline-danger" href="{% url 'management:user-delete' u.pk %}"><i class="bi bi-trash"></i></a>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

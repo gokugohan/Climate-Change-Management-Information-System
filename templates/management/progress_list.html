@@ -1,0 +1,40 @@
+{% extends "management/base.html" %}
+{% load i18n humanize %}
+{% block title %}{% trans "Progress Tracking" %} — CCMIS{% endblock %}
+{% block extra_head %}
+<style>
+  .kpi-chip .stat-card-icon { width: 42px; height: 42px; font-size: 1.1rem; }
+  .progress-cell { min-width: 160px; }
+  .progress-thin { height: 8px; }
+</style>
+{% endblock %}
+{% block content %}
+
+{% include "management/_page_header.html" with page_title=_("Progress Tracking") %}
+
+<form id="progress-filters" class="row g-2 mb-3"
+      hx-get="{% url 'management:progress-list' %}" hx-target="#progress-panel"
+      hx-trigger="change" hx-push-url="true" hx-indicator="#progress-panel">
+  <div class="col-auto">
+    <select class="form-select form-select-sm" name="status">
+      <option value="">{% trans "All statuses" %}</option>
+      {% for value, label in statuses %}
+        <option value="{{ value }}" {% if cur_status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <select class="form-select form-select-sm" name="org">
+      <option value="">{% trans "All funding organizations" %}</option>
+      {% for f in funders %}
+        <option value="{{ f.id }}" {% if cur_org == f.id|stringformat:'s' %}selected{% endif %}>{{ f }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <input type="hidden" name="page_size" value="{{ cur_page_size }}">
+</form>
+
+<div id="progress-panel" hx-indicator="#progress-panel">
+  {% include "management/partials/progress_panel.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+from django.urls import path
+from django.views.generic import RedirectView
+
+from . import views, views_reports
+
+app_name = "management"
+
+urlpatterns = [
+    path("", views.HomeView.as_view(), name="home"),
+    # Projects
+    path("projects/", views.ProjectListView.as_view(), name="project-list"),
+    path("projects/dashboard/", views.ProjectsDashboardView.as_view(), name="projects-dashboard"),
+    path("projects/progress/", views.ProgressListView.as_view(), name="progress-list"),
+    path("projects/map/", views.ProjectMapView.as_view(), name="projects-map"),
+    path("projects/new/", views.ProjectCreateView.as_view(), name="project-create"),
+    path("projects/<int:pk>/", views.ProjectDetailView.as_view(), name="project-detail"),
+    path("projects/<int:pk>/edit/", views.ProjectUpdateView.as_view(), name="project-update"),
+    path("projects/<int:pk>/delete/", views.ProjectDeleteView.as_view(), name="project-delete"),
+    # Project children — create against a project
+    path("projects/<int:project_pk>/budgets/new/", views.BudgetCreateView.as_view(), name="budget-create"),
+    path("projects/<int:project_pk>/updates/new/", views.ProjectUpdateCreateView.as_view(), name="update-create"),
+    path("projects/<int:project_pk>/documents/new/", views.DocumentCreateView.as_view(), name="document-create"),
+    path("projects/<int:project_pk>/alignments/new/", views.AlignmentCreateView.as_view(), name="alignment-create"),
+    # Project children — delete by own pk
+    path("budgets/<int:pk>/edit/", views.BudgetUpdateView.as_view(), name="budget-update"),
+    path("budgets/<int:pk>/delete/", views.BudgetDeleteView.as_view(), name="budget-delete"),
+    path("updates/<int:pk>/edit/", views.ProjectUpdateUpdateView.as_view(), name="update-update"),
+    path("updates/<int:pk>/delete/", views.ProjectUpdateDeleteView.as_view(), name="update-delete"),
+    path("documents/<int:pk>/delete/", views.DocumentDeleteView.as_view(), name="document-delete"),
+    path("alignments/<int:pk>/delete/", views.AlignmentDeleteView.as_view(), name="alignment-delete"),
+    # Old progress URL kept as a redirect (bookmarks).
+    path(
+        "progress/",
+        RedirectView.as_view(pattern_name="management:progress-list", query_string=True, permanent=True),
+    ),
+    # Funding partners
+    path("funders/", views.FunderListView.as_view(), name="funder-list"),
+    path("funders/new/", views.FunderCreateView.as_view(), name="funder-create"),
+    path("funders/<int:pk>/edit/", views.FunderUpdateView.as_view(), name="funder-update"),
+    path("funders/<int:pk>/delete/", views.FunderDeleteView.as_view(), name="funder-delete"),
+    # Risk zones
+    path("risk-zones/", views.RiskZoneListView.as_view(), name="riskzone-list"),
+    path("risk-zones/new/", views.RiskZoneCreateView.as_view(), name="riskzone-create"),
+    path("risk-zones/<int:pk>/edit/", views.RiskZoneUpdateView.as_view(), name="riskzone-update"),
+    path("risk-zones/<int:pk>/delete/", views.RiskZoneDeleteView.as_view(), name="riskzone-delete"),
+    # Administrative areas
+    path("areas/", views.AreaListView.as_view(), name="area-list"),
+    path("areas/boundaries/", views.AreaBoundariesView.as_view(), name="area-boundaries"),
+    path("areas/<int:pk>/children/", views.AreaChildrenView.as_view(), name="area-children"),
+    path("areas/new/", views.AreaCreateView.as_view(), name="area-create"),
+    path("areas/<int:pk>/edit/", views.AreaUpdateView.as_view(), name="area-update"),
+    path("areas/<int:pk>/delete/", views.AreaDeleteView.as_view(), name="area-delete"),
+    # Reports (PRD §9)
+    path("reports/", views_reports.ReportHubView.as_view(), name="report-hub"),
+    path("reports/annual/", views_reports.AnnualReportView.as_view(), name="report-annual"),
+    path("reports/budget/", views_reports.BudgetReportView.as_view(), name="report-budget"),
+    path("reports/risk/", views_reports.RiskReportView.as_view(), name="report-risk"),
+    path("reports/scorecard/", views_reports.ScorecardView.as_view(), name="report-scorecard"),
+    path("reports/export/projects.geojson", views_reports.ProjectsGeoJSONExport.as_view(), name="export-projects-geojson"),
+    path("reports/export/risk-zones.geojson", views_reports.RiskZonesGeoJSONExport.as_view(), name="export-riskzones-geojson"),
+    # Audit trail
+    path("audit/", views.AuditTrailView.as_view(), name="audit-trail"),
+    # Users
+    path("users/", views.UserListView.as_view(), name="user-list"),
+    path("users/new/", views.UserCreateView.as_view(), name="user-create"),
+    path("users/<int:pk>/edit/", views.UserUpdateView.as_view(), name="user-update"),
+    path("users/<int:pk>/delete/", views.UserDeleteView.as_view(), name="user-delete"),
+]

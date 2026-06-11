@@ -1,0 +1,30 @@
+{% load i18n humanize %}
+{% if data.year %}<p class="text-muted small">{% trans "Fiscal year" %}: {{ data.year }}</p>{% endif %}
+<table class="table">
+  <thead><tr>
+    <th>{% trans "Project" %}</th><th>{% trans "Municipality" %}</th><th>FY</th>
+    <th>{% trans "Funder" %}</th>
+    <th class="text-end">{% trans "Allocated (USD)" %}</th>
+    <th class="text-end">{% trans "Spent (USD)" %}</th>
+    <th class="text-end">{% trans "Utilization" %}</th>
+  </tr></thead>
+  <tbody>
+    {% for r in data.rows %}
+      <tr>
+        <td>{{ r.project|truncatechars:42 }}</td>
+        <td>{{ r.municipality }}</td>
+        <td>{{ r.fiscal_year }}</td>
+        <td>{{ r.funder }}</td>
+        <td class="text-end">${{ r.allocated|floatformat:0|intcomma }}</td>
+        <td class="text-end">${{ r.spent|floatformat:0|intcomma }}</td>
+        <td class="text-end">{% if r.utilization is not None %}{{ r.utilization }}%{% else %}—{% endif %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="7" class="text-muted">{% trans "No budget lines." %}</td></tr>{% endfor %}
+  </tbody>
+  <tfoot><tr class="total">
+    <td colspan="4">{% trans "Total" %}</td>
+    <td class="text-end">${{ data.total_allocated|floatformat:0|intcomma }}</td>
+    <td class="text-end">${{ data.total_spent|floatformat:0|intcomma }}</td>
+    <td class="text-end">{% if data.total_utilization is not None %}{{ data.total_utilization }}%{% else %}—{% endif %}</td>
+  </tr></tfoot>
+</table>

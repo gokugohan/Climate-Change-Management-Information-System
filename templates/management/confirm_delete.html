@@ -1,0 +1,14 @@
+{% extends "management/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Confirm delete" %} — CCMIS{% endblock %}
+{% block content %}
+<div class="card border-danger" style="max-width:560px;"><div class="card-body">
+  <h1 class="h4 text-danger">{% trans "Confirm delete" %}</h1>
+  <p>{% blocktrans with obj=object %}Are you sure you want to delete “{{ obj }}”?{% endblocktrans %}</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn btn-danger" type="submit">{% trans "Delete" %}</button>
+    <a class="btn btn-outline-secondary" href="javascript:history.back()">{% trans "Cancel" %}</a>
+  </form>
+</div></div>
+{% endblock %}

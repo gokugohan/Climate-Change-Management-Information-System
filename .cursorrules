@@ -1,0 +1,9 @@
+# CCMIS — Cursor rules
+
+The canonical project rules live in CLAUDE.md (single source of truth).
+Follow everything in CLAUDE.md: UI framework constraints (Bootstrap 5 only,
+Django templates), design tokens (Inter font, rounded-4 borderless cards,
+rounded-3 buttons, light #f5f7fb background), layout structure, GIS rules,
+and UX rules.
+
+Do not duplicate rules here — edit CLAUDE.md instead.

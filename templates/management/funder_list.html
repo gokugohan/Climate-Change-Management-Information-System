@@ -1,0 +1,62 @@
+{% extends "management/base.html" %}
+{% load i18n humanize %}
+{% block title %}{% trans "Funding Partners" %} — CCMIS{% endblock %}
+{% block content %}
+
+{% if user.is_admin_role %}
+  {% url 'management:funder-create' as create_url %}
+  {% include "management/_page_header.html" with page_title=_("Funding Partners") header_action_url=create_url header_action_label=_("New organization") %}
+{% else %}
+  {% include "management/_page_header.html" with page_title=_("Funding Partners") %}
+{% endif %}
+
+<div class="row g-3">
+  {% for f in funders %}
+  <div class="col-12 col-md-6 col-xl-4">
+    <div class="card card-lift h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div>
+            <h2 class="h6 mb-1">{{ f.name }}
+              {% if not f.is_active %}<span class="badge text-bg-secondary ms-1">{% trans "inactive" %}</span>{% endif %}
+            </h2>
+            <span class="badge text-bg-light border">{{ f.get_org_type_display }}</span>
+          </div>
+          <div class="stat-card-icon success"><i class="bi bi-bank"></i></div>
+        </div>
+        <div class="row text-center my-3">
+          <div class="col-4 border-end">
+            <div class="h5 mb-0">{{ f.project_count }}</div>
+            <small class="text-muted">{% trans "projects" %}</small>
+          </div>
+          <div class="col-4 border-end">
+            <div class="h6 mb-0">${{ f.allocated|default:0|floatformat:0|intcomma }}</div>
+            <small class="text-muted">{% trans "committed" %}</small>
+          </div>
+          <div class="col-4">
+            <div class="h6 mb-0">${{ f.spent|default:0|floatformat:0|intcomma }}</div>
+            <small class="text-muted">{% trans "disbursed" %}</small>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center">
+          <small class="text-muted">
+            {% if f.focal_point %}<i class="bi bi-person me-1"></i>{{ f.focal_point }}{% endif %}
+            {% if f.website %}<a class="ms-2" href="{{ f.website }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i></a>{% endif %}
+          </small>
+          <div>
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'management:progress-list' %}?org={{ f.pk }}">
+              {% trans "Track" %}</a>
+            {% if user.is_admin_role %}
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'management:funder-update' f.pk %}"><i class="bi bi-pencil"></i></a>
+              <a class="btn btn-sm btn-outline-danger" href="{% url 'management:funder-delete' f.pk %}"><i class="bi bi-trash"></i></a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12"><p class="text-muted">{% trans "No funding organizations yet." %}</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

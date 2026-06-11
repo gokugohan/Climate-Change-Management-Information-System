@@ -1,0 +1,136 @@
+{% load i18n humanize %}
+<!-- Filter-aware stats -->
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon primary"><i class="bi bi-folder2-open"></i></div>
+      <div><div class="h4 mb-0">{{ stat_total }}</div><small class="text-muted">{% trans "Matching projects" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon success"><i class="bi bi-activity"></i></div>
+      <div><div class="h4 mb-0">{{ stat_active }}</div><small class="text-muted">{% trans "Active" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon secondary"><i class="bi bi-flag"></i></div>
+      <div><div class="h4 mb-0">{{ stat_completed }}</div><small class="text-muted">{% trans "Completed" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon warning"><i class="bi bi-bank"></i></div>
+      <div><div class="h4 mb-0">${{ stat_budget|floatformat:0|intcomma }}</div><small class="text-muted">{% trans "Total budget (USD)" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon danger"><i class="bi bi-exclamation-triangle"></i></div>
+      <div><div class="h4 mb-0">{{ stat_attention }}</div><small class="text-muted">{% trans "Need attention" %}</small></div>
+    </div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table align-middle table-hover mb-0">
+      <thead class="table-light"><tr>
+        <th>{% trans "Project" %}</th>
+        <th>{% trans "Municipality" %}</th>
+        <th>{% trans "Status" %}</th>
+        <th class="text-end">{% trans "Budget (USD)" %}</th>
+        <th style="min-width:140px;">{% trans "Progress" %}</th>
+        <th>{% trans "Tracking" %}</th>
+        <th></th>
+      </tr></thead>
+      <tbody>
+        {% for p in projects %}
+        <tr>
+          <td>
+            <a class="fw-medium text-decoration-none" href="{% url 'management:project-detail' p.pk %}">{{ p.title|truncatechars:48 }}</a>
+          </td>
+          <td>{{ p.municipality.name }}</td>
+          <td>
+            {% if p.status == 'ACTIVE' %}<span class="badge text-bg-success">{{ p.get_status_display }}</span>
+            {% elif p.status == 'PLANNED' %}<span class="badge text-bg-info">{{ p.get_status_display }}</span>
+            {% elif p.status == 'ON_HOLD' %}<span class="badge text-bg-warning">{{ p.get_status_display }}</span>
+            {% else %}<span class="badge text-bg-secondary">{{ p.get_status_display }}</span>{% endif %}
+          </td>
+          <td class="text-end">${{ p.budget_total|floatformat:0|intcomma }}</td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="progress progress-thin flex-grow-1">
+                <div class="progress-bar bg-success" style="width: {{ p.current_progress }}%"></div>
+              </div>
+              <small class="text-muted">{{ p.current_progress }}%</small>
+            </div>
+          </td>
+          <td>{% include "management/_tracking_badge.html" with status=p.tracking_status %}</td>
+          <td class="text-end">
+            {% if user.can_write_projects %}
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'management:project-update' p.pk %}"><i class="bi bi-pencil"></i></a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7">
+          <div class="empty-state">
+            <i class="bi bi-search"></i>
+            <div class="fw-medium">{% trans "No projects found" %}</div>
+            <small>{% trans "Try adjusting the search or filters." %}</small>
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+  <div class="d-flex align-items-center gap-2">
+    <label class="small text-muted mb-0" for="pageSize">{% trans "Rows per page" %}</label>
+    <select id="pageSize" name="page_size" class="form-select form-select-sm" style="width:auto;"
+            hx-get="{% url 'management:project-list' %}" hx-target="#projects-panel"
+            hx-include="#project-filters" hx-push-url="true">
+      {% for s in page_sizes %}
+        <option value="{{ s }}" {% if cur_page_size == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <span class="small text-muted">
+      {% blocktrans with n=page_obj.number t=page_obj.paginator.num_pages c=page_obj.paginator.count %}Page {{ n }} of {{ t }} · {{ c }} projects{% endblocktrans %}
+    </span>
+  </div>
+  {% if is_paginated %}
+  <nav>
+    <ul class="pagination pagination-sm mb-0">
+      {% if page_obj.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+             hx-get="?page={{ page_obj.previous_page_number }}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+             hx-target="#projects-panel" hx-push-url="true">&laquo;</a>
+        </li>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        {% if num == page_obj.number %}
+          <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+        {% elif num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ num }}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+               hx-get="?page={{ num }}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+               hx-target="#projects-panel" hx-push-url="true">{{ num }}</a>
+          </li>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+             hx-get="?page={{ page_obj.next_page_number }}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+             hx-target="#projects-panel" hx-push-url="true">&raquo;</a>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+</div>

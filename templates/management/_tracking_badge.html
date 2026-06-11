@@ -1,0 +1,6 @@
+{% load i18n %}
+{% if status == 'ON_TRACK' %}<span class="badge text-bg-success"><i class="bi bi-check-circle me-1"></i>{% trans "On track" %}</span>
+{% elif status == 'BEHIND' %}<span class="badge text-bg-warning"><i class="bi bi-exclamation-circle me-1"></i>{% trans "Behind" %}</span>
+{% elif status == 'STALLED' %}<span class="badge text-bg-danger"><i class="bi bi-pause-circle me-1"></i>{% trans "Stalled" %}</span>
+{% elif status == 'COMPLETED' %}<span class="badge text-bg-primary"><i class="bi bi-flag me-1"></i>{% trans "Completed" %}</span>
+{% else %}<span class="badge text-bg-secondary"><i class="bi bi-question-circle me-1"></i>{% trans "No report" %}</span>{% endif %}

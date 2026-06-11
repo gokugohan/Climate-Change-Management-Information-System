@@ -1,0 +1,48 @@
+{% load i18n %}<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @page {
+    size: A4;
+    margin: 22mm 16mm 20mm 16mm;
+    @bottom-center { content: "CCMIS — {{ title }} — page " counter(page) " / " counter(pages); font-size: 8pt; color: #64748b; }
+  }
+  body { font-family: "DejaVu Sans", sans-serif; font-size: 9.5pt; color: #0f172a; }
+  header { border-bottom: 2px solid #14532d; padding-bottom: 8px; margin-bottom: 14px; }
+  .gov { font-size: 8.5pt; color: #475569; text-transform: uppercase; letter-spacing: .08em; }
+  h1 { font-size: 16pt; margin: 4px 0 2px; color: #14532d; }
+  .meta { font-size: 8.5pt; color: #64748b; }
+  h2 { font-size: 11.5pt; margin: 16px 0 6px; color: #14532d; }
+  table.table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+  table.table th { text-align: left; font-size: 8pt; text-transform: uppercase; letter-spacing: .05em;
+                   color: #475569; border-bottom: 1px solid #94a3b8; padding: 4px 6px; }
+  table.table td { padding: 4px 6px; border-bottom: 0.5pt solid #e2e8f0; }
+  table.table tfoot td, tr.total td { font-weight: bold; border-top: 1px solid #94a3b8; }
+  .text-end { text-align: right; }
+  .badge { padding: 1px 6px; border-radius: 8px; font-size: 8pt; }
+  .text-bg-success { background: #dcfce7; color: #15803d; }
+  .text-bg-info { background: #e0f2fe; color: #0369a1; }
+  .text-bg-warning { background: #fef3c7; color: #b45309; }
+  .text-bg-danger { background: #fee2e2; color: #b91c1c; }
+  .text-bg-secondary, .text-bg-light { background: #e2e8f0; color: #475569; }
+  .kpi-row { width: 100%; margin-bottom: 12px; }
+  .kpi-row td { width: 25%; border: 0.5pt solid #e2e8f0; border-radius: 4px; padding: 8px; }
+  .kpi-v { font-size: 14pt; font-weight: bold; }
+  .kpi-l { font-size: 8pt; color: #64748b; }
+  .small, small { font-size: 8.5pt; } .text-muted { color: #64748b; }
+  .progress, .progress-thin { display: none; }  /* bars are screen-only */
+</style>
+</head>
+<body>
+<header>
+  <div class="gov">{% trans "Democratic Republic of Timor-Leste" %}</div>
+  <div class="gov">{% trans "National Directorate for Climate Change (NDCC) — Secretariat of State for Environment" %}</div>
+  <h1>{{ title }}</h1>
+  <div class="meta">{% trans "Generated" %} {{ generated_at|date:"Y-m-d H:i" }} ·
+    {% trans "by" %} {{ generated_by }} · CCMIS</div>
+</header>
+
+{% include body_template %}
+</body>
+</html>

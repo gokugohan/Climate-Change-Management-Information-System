@@ -1,0 +1,149 @@
+{% load i18n humanize %}
+<!-- KPI strip (full filtered set, all pages) -->
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon primary"><i class="bi bi-folder2-open"></i></div>
+      <div><div class="h4 mb-0">{{ kpi_count }}</div><small class="text-muted">{% trans "Projects tracked" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon success"><i class="bi bi-bank"></i></div>
+      <div><div class="h4 mb-0">${{ kpi_allocated|floatformat:0|intcomma }}</div><small class="text-muted">{% trans "Committed" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon warning"><i class="bi bi-cash-stack"></i></div>
+      <div><div class="h4 mb-0">${{ kpi_spent|floatformat:0|intcomma }}</div><small class="text-muted">{% trans "Disbursed" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon info"><i class="bi bi-graph-up-arrow"></i></div>
+      <div><div class="h4 mb-0">{{ kpi_avg_progress }}%</div><small class="text-muted">{% trans "Avg. progress" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon danger"><i class="bi bi-exclamation-triangle"></i></div>
+      <div><div class="h4 mb-0">{{ kpi_attention }}</div><small class="text-muted">{% trans "Need attention" %}</small></div>
+    </div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr>
+        <th>{% trans "Project" %}</th>
+        <th>{% trans "Funders" %}</th>
+        <th class="progress-cell">{% trans "Physical progress" %}</th>
+        <th class="progress-cell">{% trans "Budget utilization" %}</th>
+        <th>{% trans "Time elapsed" %}</th>
+        <th>{% trans "Last report" %}</th>
+        <th>{% trans "Tracking" %}</th>
+      </tr></thead>
+      <tbody>
+        {% for p in projects %}
+          <tr>
+            <td>
+              <a class="fw-medium text-decoration-none" href="{% url 'management:project-detail' p.pk %}">{{ p.title|truncatechars:44 }}</a>
+              <div class="small text-muted">{{ p.municipality.name }}</div>
+            </td>
+            <td>
+              {% for f in p.funders %}
+                <span class="badge text-bg-light border">{{ f }}</span>
+              {% empty %}<span class="text-muted small">—</span>{% endfor %}
+            </td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div class="progress progress-thin flex-grow-1">
+                  <div class="progress-bar bg-success" style="width: {{ p.current_progress }}%"></div>
+                </div>
+                <small class="text-muted">{{ p.current_progress }}%</small>
+              </div>
+            </td>
+            <td>
+              {% if p.utilization_percent is not None %}
+                <div class="d-flex align-items-center gap-2">
+                  <div class="progress progress-thin flex-grow-1">
+                    <div class="progress-bar bg-info" style="width: {{ p.utilization_percent }}%"></div>
+                  </div>
+                  <small class="text-muted">{{ p.utilization_percent }}%</small>
+                </div>
+              {% else %}<span class="text-muted small">{% trans "no budget lines" %}</span>{% endif %}
+            </td>
+            <td>
+              {% if p.time_elapsed_percent is not None %}
+                <small>{{ p.time_elapsed_percent }}%</small>
+              {% else %}<span class="text-muted small">—</span>{% endif %}
+            </td>
+            <td>
+              {% with u=p.latest_update %}
+                {% if u %}<small>{{ u.update_date }}</small>{% else %}<span class="text-muted small">{% trans "never" %}</span>{% endif %}
+              {% endwith %}
+            </td>
+            <td>{% include "management/_tracking_badge.html" with status=p.tracking_status %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7">
+            <div class="empty-state">
+              <i class="bi bi-graph-up-arrow"></i>
+              <div class="fw-medium">{% trans "No projects found" %}</div>
+              <small>{% trans "Try adjusting the filters." %}</small>
+            </div>
+          </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+  <div class="d-flex align-items-center gap-2">
+    <label class="small text-muted mb-0" for="progressPageSize">{% trans "Rows per page" %}</label>
+    <select id="progressPageSize" name="page_size" class="form-select form-select-sm" style="width:auto;"
+            hx-get="{% url 'management:progress-list' %}" hx-target="#progress-panel"
+            hx-include="#progress-filters" hx-push-url="true">
+      {% for s in page_sizes %}
+        <option value="{{ s }}" {% if cur_page_size == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <span class="small text-muted">
+      {% blocktrans with n=page_obj.number t=page_obj.paginator.num_pages c=page_obj.paginator.count %}Page {{ n }} of {{ t }} · {{ c }} projects{% endblocktrans %}
+    </span>
+  </div>
+  {% if is_paginated %}
+  <nav>
+    <ul class="pagination pagination-sm mb-0">
+      {% if page_obj.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+             hx-get="?page={{ page_obj.previous_page_number }}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+             hx-target="#progress-panel" hx-push-url="true">&laquo;</a>
+        </li>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        {% if num == page_obj.number %}
+          <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+        {% elif num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ num }}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+               hx-get="?page={{ num }}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+               hx-target="#progress-panel" hx-push-url="true">{{ num }}</a>
+          </li>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+             hx-get="?page={{ page_obj.next_page_number }}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+             hx-target="#progress-panel" hx-push-url="true">&raquo;</a>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+</div>

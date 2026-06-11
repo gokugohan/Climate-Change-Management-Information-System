@@ -1,0 +1,115 @@
+{% extends "management/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Audit Trail" %} — CCMIS{% endblock %}
+{% block content %}
+
+{% include "management/_page_header.html" with page_title=_("Audit Trail") %}
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-auto">
+    <select class="form-select form-select-sm" name="model" onchange="this.form.submit()">
+      <option value="">{% trans "All record types" %}</option>
+      {% for key, label in models_map %}
+        <option value="{{ key }}" {% if cur_model == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <select class="form-select form-select-sm" name="action" onchange="this.form.submit()">
+      <option value="">{% trans "All actions" %}</option>
+      <option value="+" {% if cur_action == '+' %}selected{% endif %}>{% trans "Created" %}</option>
+      <option value="~" {% if cur_action == '~' %}selected{% endif %}>{% trans "Changed" %}</option>
+      <option value="-" {% if cur_action == '-' %}selected{% endif %}>{% trans "Deleted" %}</option>
+    </select>
+  </div>
+  <div class="col-auto">
+    <select class="form-select form-select-sm" name="user" onchange="this.form.submit()">
+      <option value="">{% trans "All users" %}</option>
+      {% for u in users %}
+        <option value="{{ u.pk }}" {% if cur_user == u.pk|stringformat:'s' %}selected{% endif %}>{{ u.username }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto ms-auto">
+    <a class="btn btn-sm btn-outline-secondary rounded-3"
+       href="?{{ request.GET.urlencode }}{% if request.GET %}&{% endif %}export=csv">
+      <i class="bi bi-download me-1"></i>{% trans "Export CSV" %}</a>
+  </div>
+</form>
+
+<div class="card mb-4">
+  <div class="card-header"><h5 class="card-title mb-0">{% trans "Data changes" %}
+    <span class="badge text-bg-secondary">{{ entries|length }}</span></h5></div>
+  <div class="table-responsive">
+    <table class="table align-middle table-hover mb-0">
+      <thead><tr>
+        <th>{% trans "When" %}</th><th>{% trans "Record type" %}</th>
+        <th>{% trans "Record" %}</th><th>{% trans "Action" %}</th>
+        <th>{% trans "Changes (old → new)" %}</th><th>{% trans "By" %}</th>
+      </tr></thead>
+      <tbody>
+        {% for e in entries %}
+        <tr>
+          <td><small>{{ e.date|date:"Y-m-d H:i:s" }}</small></td>
+          <td>{{ e.model }}</td>
+          <td class="fw-medium">{{ e.object|truncatechars:40 }}</td>
+          <td>
+            {% if e.type == '+' %}<span class="badge text-bg-success">{% trans "Created" %}</span>
+            {% elif e.type == '~' %}<span class="badge text-bg-info">{% trans "Changed" %}</span>
+            {% else %}<span class="badge text-bg-danger">{% trans "Deleted" %}</span>{% endif %}
+          </td>
+          <td>
+            {% for c in e.changes %}
+              <div class="small">
+                <span class="text-muted">{{ c.field }}:</span>
+                <del class="text-danger text-opacity-75">{{ c.old }}</del>
+                <i class="bi bi-arrow-right small text-muted"></i>
+                <span class="fw-medium">{{ c.new }}</span>
+              </div>
+            {% empty %}<span class="text-muted small">—</span>{% endfor %}
+          </td>
+          <td>{{ e.user }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">
+          <div class="empty-state"><i class="bi bi-clipboard-data"></i>
+            <div class="fw-medium">{% trans "No audit entries yet" %}</div>
+            <small>{% trans "Changes are recorded from the moment auditing was enabled." %}</small>
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h5 class="card-title mb-0">{% trans "Authentication events" %}
+    <span class="badge text-bg-secondary">{{ auth_events|length }}</span></h5></div>
+  <div class="table-responsive">
+    <table class="table align-middle table-hover mb-0">
+      <thead><tr>
+        <th>{% trans "When" %}</th><th>{% trans "Event" %}</th>
+        <th>{% trans "Username" %}</th><th>IP</th><th>{% trans "Client" %}</th>
+      </tr></thead>
+      <tbody>
+        {% for ev in auth_events %}
+        <tr>
+          <td><small>{{ ev.created_at|date:"Y-m-d H:i:s" }}</small></td>
+          <td>
+            {% if ev.event == 'LOGIN' %}<span class="badge text-bg-success">{{ ev.get_event_display }}</span>
+            {% elif ev.event == 'LOGOUT' %}<span class="badge text-bg-secondary">{{ ev.get_event_display }}</span>
+            {% else %}<span class="badge text-bg-danger">{{ ev.get_event_display }}</span>{% endif %}
+          </td>
+          <td class="fw-medium">{{ ev.username }}</td>
+          <td><small>{{ ev.ip_address|default:"—" }}</small></td>
+          <td><small class="text-muted">{{ ev.user_agent|truncatechars:48 }}</small></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-muted p-3">{% trans "No authentication events yet." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

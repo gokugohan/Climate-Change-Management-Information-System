@@ -1,0 +1,228 @@
+/*
+ * CCMIS design tokens — reconciles the ModernAdmin theme with the project
+ * design rules in CLAUDE.md. Loaded AFTER modernadmin/css/main.css.
+ *
+ *   - Font: Inter (rules) instead of Roboto (theme default)
+ *   - Cards: borderless, soft shadow, rounded-4 (1rem)
+ *   - Buttons: rounded-3 (.5rem), comfortable sizing
+ *   - Light background: #f5f7fb
+ */
+
+:root {
+  --default-font: "Inter", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --heading-font: "Inter", sans-serif;
+  --nav-font: "Inter", sans-serif;
+  --background-color: #f5f7fb;
+  --bs-body-font-family: "Inter", system-ui, sans-serif;
+}
+
+/* Cards: border-0 shadow-sm rounded-4 (CLAUDE.md card standard) */
+.card {
+  --bs-card-border-radius: 1rem;
+  --bs-card-inner-border-radius: calc(1rem - 1px);
+  border: 0;
+  box-shadow: 0 0.125rem 0.5rem rgba(15, 23, 42, 0.06);
+}
+.card .card-header {
+  background-color: transparent;
+  border-bottom-color: rgba(15, 23, 42, 0.07);
+}
+[data-theme="dark"] .card {
+  box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.35);
+}
+
+/* Buttons: rounded-3, no cramped hit targets */
+.btn {
+  border-radius: 0.5rem;
+}
+.btn-sm {
+  padding: 0.35rem 0.65rem;
+}
+.btn-primary {
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+/* Icon-only row actions keep compact width */
+.btn-sm.btn-link,
+.table .btn-sm,
+.row-actions .btn,
+.actions .btn {
+  padding-left: 0.55rem;
+  padding-right: 0.55rem;
+}
+
+/* Inputs: comfortable height (forms rule: py-2) */
+.form-control,
+.form-select {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+.form-control-sm,
+.form-select-sm,
+.form-select.form-select-sm {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+.form-label {
+  font-weight: 600; /* labels fw-semibold */
+}
+
+/* Page title hierarchy: fs-3 fw-bold */
+.page-title {
+  font-size: calc(1.275rem + 0.3vw);
+  font-weight: 700;
+}
+
+/* Tables: readable spacing, no heavy borders */
+.table > :not(caption) > * > * {
+  padding-top: 0.65rem;
+  padding-bottom: 0.65rem;
+  border-color: rgba(15, 23, 42, 0.06);
+}
+[data-theme="dark"] .table > :not(caption) > * > * {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ---------------------------------------------------------------------- */
+/* Modern UI pass                                                          */
+/* ---------------------------------------------------------------------- */
+
+/* Table headers: quiet uppercase labels instead of grey banner */
+.table thead th {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  background-color: transparent !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+}
+[data-theme="dark"] .table thead th {
+  color: #94a3b8;
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+.table.table-hover > tbody > tr:hover > * {
+  background-color: rgba(59, 130, 246, 0.045);
+}
+
+/* Badges: soft pill chips (modern, lower visual noise than solid) */
+.badge {
+  border-radius: 50rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 0.35em 0.75em;
+}
+.badge.text-bg-success  { background-color: #dcfce7 !important; color: #15803d !important; }
+.badge.text-bg-info     { background-color: #e0f2fe !important; color: #0369a1 !important; }
+.badge.text-bg-warning  { background-color: #fef3c7 !important; color: #b45309 !important; }
+.badge.text-bg-danger   { background-color: #fee2e2 !important; color: #b91c1c !important; }
+.badge.text-bg-primary  { background-color: #dbeafe !important; color: #1d4ed8 !important; }
+.badge.text-bg-secondary{ background-color: #e2e8f0 !important; color: #475569 !important; }
+[data-theme="dark"] .badge.text-bg-success  { background-color: rgba(34, 197, 94, 0.16) !important; color: #6ee7a0 !important; }
+[data-theme="dark"] .badge.text-bg-info     { background-color: rgba(14, 165, 233, 0.16) !important; color: #7dd3fc !important; }
+[data-theme="dark"] .badge.text-bg-warning  { background-color: rgba(245, 158, 11, 0.16) !important; color: #fcd34d !important; }
+[data-theme="dark"] .badge.text-bg-danger   { background-color: rgba(239, 68, 68, 0.16) !important; color: #fca5a5 !important; }
+[data-theme="dark"] .badge.text-bg-primary  { background-color: rgba(59, 130, 246, 0.16) !important; color: #93c5fd !important; }
+[data-theme="dark"] .badge.text-bg-secondary{ background-color: rgba(148, 163, 184, 0.16) !important; color: #cbd5e1 !important; }
+[data-theme="dark"] .badge.text-bg-light    { background-color: rgba(148, 163, 184, 0.12) !important; color: #cbd5e1 !important; border-color: rgba(148,163,184,.25) !important; }
+
+/* Progress bars: rounded track, soft background */
+.progress {
+  border-radius: 50rem;
+  background-color: rgba(15, 23, 42, 0.07);
+}
+.progress .progress-bar { border-radius: 50rem; }
+[data-theme="dark"] .progress { background-color: rgba(255, 255, 255, 0.1); }
+
+/* Card hover lift: smooth and subtle */
+.card-lift {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.card-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0.6rem 1.2rem rgba(15, 23, 42, 0.09);
+}
+
+/* Inputs: calm focus ring */
+.form-control:focus,
+.form-select:focus {
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.12);
+}
+
+/* Thin, rounded scrollbars for internal panels */
+.panel-list::-webkit-scrollbar,
+.offcanvas-body::-webkit-scrollbar,
+.table-responsive::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.panel-list::-webkit-scrollbar-thumb,
+.offcanvas-body::-webkit-scrollbar-thumb,
+.table-responsive::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 50rem;
+}
+
+/* HTMX: dim swapped panels while a request is in flight */
+#projects-panel.htmx-request,
+#progress-panel.htmx-request {
+  opacity: 0.45;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+#projects-panel,
+#progress-panel {
+  transition: opacity 0.2s ease;
+}
+
+/* Empty states */
+.empty-state {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: #64748b;
+}
+.empty-state i {
+  display: block;
+  font-size: 2.2rem;
+  margin-bottom: 0.5rem;
+  opacity: 0.45;
+}
+[data-theme="dark"] .empty-state { color: #94a3b8; }
+
+/* Pagination: pill buttons */
+.pagination .page-link { border-radius: 0.5rem; margin: 0 2px; border: 0; }
+.pagination .page-item.active .page-link { background-color: #1d4ed8; }
+
+/* Vertical timeline (progress updates, histories) */
+.timeline { position: relative; padding-left: 1.6rem; }
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 0.45rem;
+  top: 0.4rem;
+  bottom: 0.4rem;
+  width: 2px;
+  background: rgba(15, 23, 42, 0.1);
+  border-radius: 50rem;
+}
+[data-theme="dark"] .timeline::before { background: rgba(255, 255, 255, 0.12); }
+.timeline-item { position: relative; padding-bottom: 1.1rem; }
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-dot {
+  position: absolute;
+  left: -1.6rem;
+  top: 0.3rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  background: #16a34a;
+  border: 2.5px solid #fff;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25);
+}
+[data-theme="dark"] .timeline-dot { border-color: #0f172a; }
+.timeline-meta { font-size: 0.78rem; color: #64748b; }
+[data-theme="dark"] .timeline-meta { color: #94a3b8; }
+
+/* Detail-page sticky side rail */
+.side-rail { position: sticky; top: 76px; }

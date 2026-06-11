@@ -1,0 +1,29 @@
+{% load i18n humanize %}
+<table class="table">
+  <thead><tr>
+    <th>{% trans "Municipality" %}</th>
+    <th class="text-end">{% trans "Projects" %}</th>
+    <th class="text-end">{% trans "Active" %}</th>
+    <th class="text-end">{% trans "Allocated (USD)" %}</th>
+    <th class="text-end">{% trans "Spent (USD)" %}</th>
+    <th class="text-end">{% trans "Utilization" %}</th>
+    <th class="text-end">{% trans "At risk" %}</th>
+    <th class="text-end">{% trans "Avg progress" %}</th>
+    <th class="text-end">{% trans "Attention" %}</th>
+  </tr></thead>
+  <tbody>
+    {% for r in data.rows %}
+      <tr>
+        <td>{{ r.municipality }}{% if r.special %} <span class="badge text-bg-warning">RAEOA</span>{% endif %}</td>
+        <td class="text-end">{{ r.projects }}</td>
+        <td class="text-end">{{ r.active }}</td>
+        <td class="text-end">${{ r.allocated|floatformat:0|intcomma }}</td>
+        <td class="text-end">${{ r.spent|floatformat:0|intcomma }}</td>
+        <td class="text-end">{% if r.utilization is not None %}{{ r.utilization }}%{% else %}—{% endif %}</td>
+        <td class="text-end">{{ r.at_risk }}</td>
+        <td class="text-end">{{ r.avg_progress }}%</td>
+        <td class="text-end">{{ r.attention }}</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>

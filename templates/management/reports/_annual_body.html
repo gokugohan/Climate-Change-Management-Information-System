@@ -1,0 +1,51 @@
+{% load i18n humanize %}
+<table class="kpi-row"><tr>
+  <td><div class="kpi-v">{{ data.project_count }}</div><div class="kpi-l">{% trans "Projects active in" %} {{ data.year }}</div></td>
+  <td><div class="kpi-v">${{ data.allocated|floatformat:0|intcomma }}</div><div class="kpi-l">{% trans "Allocated FY" %}{{ data.year }}</div></td>
+  <td><div class="kpi-v">${{ data.spent|floatformat:0|intcomma }}</div><div class="kpi-l">{% trans "Spent" %}{% if data.utilization is not None %} · {{ data.utilization }}%{% endif %}</div></td>
+  <td><div class="kpi-v">{{ data.at_risk }}</div><div class="kpi-l">{% trans "Projects in risk zones" %} · {{ data.attention }} {% trans "need attention" %}</div></td>
+</tr></table>
+
+<h2>{% trans "Portfolio by status" %}</h2>
+<table class="table">
+  <thead><tr><th>{% trans "Status" %}</th><th class="text-end">{% trans "Projects" %}</th></tr></thead>
+  <tbody>
+    {% for status, n in data.by_status.items %}
+      <tr><td>{{ status }}</td><td class="text-end">{{ n }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>{% trans "Funding by organization (FY" %}{{ data.year }})</h2>
+<table class="table">
+  <thead><tr><th>{% trans "Organization" %}</th>
+    <th class="text-end">{% trans "Allocated (USD)" %}</th><th class="text-end">{% trans "Spent (USD)" %}</th></tr></thead>
+  <tbody>
+    {% for f in data.by_funder %}
+      <tr>
+        <td>{{ f.organization__name }} ({{ f.organization__short_name }})</td>
+        <td class="text-end">${{ f.allocated|floatformat:0|intcomma }}</td>
+        <td class="text-end">${{ f.spent|floatformat:0|intcomma }}</td>
+      </tr>
+    {% empty %}<tr><td colspan="3" class="text-muted">{% trans "No budget lines for this year." %}</td></tr>{% endfor %}
+  </tbody>
+</table>
+
+<h2>{% trans "Budget by municipality (FY" %}{{ data.year }})</h2>
+<table class="table">
+  <thead><tr><th>{% trans "Municipality" %}</th><th class="text-end">{% trans "Projects" %}</th>
+    <th class="text-end">{% trans "Allocated (USD)" %}</th><th class="text-end">{% trans "Spent (USD)" %}</th></tr></thead>
+  <tbody>
+    {% for r in data.by_muni %}
+      <tr>
+        <td>{{ r.project__municipality__name }}</td>
+        <td class="text-end">{{ r.projects }}</td>
+        <td class="text-end">${{ r.allocated|floatformat:0|intcomma }}</td>
+        <td class="text-end">${{ r.spent|floatformat:0|intcomma }}</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+  <tfoot><tr class="total"><td>{% trans "Total" %}</td><td class="text-end">{{ data.project_count }}</td>
+    <td class="text-end">${{ data.allocated|floatformat:0|intcomma }}</td>
+    <td class="text-end">${{ data.spent|floatformat:0|intcomma }}</td></tr></tfoot>
+</table>

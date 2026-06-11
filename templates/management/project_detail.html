@@ -1,0 +1,431 @@
+{% extends "management/base.html" %}
+{% load i18n humanize %}
+{% block title %}{{ project.title }} — CCMIS{% endblock %}
+{% block extra_head %}
+  {{ loc|json_script:"loc-data" }}
+  {{ project.title|json_script:"title-data" }}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    .kpi-chip .stat-card-icon { width: 42px; height: 42px; font-size: 1.1rem; }
+    #map { height: 260px; border-radius: calc(1rem - 1px) calc(1rem - 1px) 0 0; z-index: 0; }
+  </style>
+{% endblock %}
+{% block content %}
+
+<!-- Header: breadcrumb + title band + actions -->
+<div class="page-header d-flex justify-content-between align-items-start flex-wrap gap-2">
+  <div>
+    <nav class="breadcrumb mb-1">
+      <a href="{% url 'management:home' %}" class="breadcrumb-item">CCMIS</a>
+      <a href="{% url 'management:project-list' %}" class="breadcrumb-item">{% trans "Projects" %}</a>
+      <span class="breadcrumb-item active">{{ project.title|truncatechars:40 }}</span>
+    </nav>
+    <h1 class="page-title mb-2">{{ project.title }}</h1>
+    <div class="d-flex align-items-center flex-wrap gap-2">
+      {% if project.status == 'ACTIVE' %}<span class="badge text-bg-success">{{ project.get_status_display }}</span>
+      {% elif project.status == 'PLANNED' %}<span class="badge text-bg-info">{{ project.get_status_display }}</span>
+      {% elif project.status == 'ON_HOLD' %}<span class="badge text-bg-warning">{{ project.get_status_display }}</span>
+      {% else %}<span class="badge text-bg-secondary">{{ project.get_status_display }}</span>{% endif %}
+      {% include "management/_tracking_badge.html" with status=project.tracking_status %}
+      {% if project.is_at_risk %}<span class="badge text-bg-danger"><i class="bi bi-exclamation-triangle me-1"></i>{% trans "At risk" %}</span>{% endif %}
+      <span class="text-muted small"><i class="bi bi-geo-alt me-1"></i>{{ project.municipality.name }}</span>
+      {% for f in project.funders %}
+        <span class="badge text-bg-light border"><i class="bi bi-bank me-1"></i>{{ f }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    {% if user.can_write_projects %}
+      <a class="btn btn-primary rounded-3 px-4" href="{% url 'management:project-update' project.pk %}">
+        <i class="bi bi-pencil me-1"></i>{% trans "Edit" %}</a>
+    {% endif %}
+    {% if user.is_admin_role %}
+      <a class="btn btn-outline-danger rounded-3" href="{% url 'management:project-delete' project.pk %}">
+        <i class="bi bi-trash"></i></a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- KPI strip -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon success"><i class="bi bi-bank"></i></div>
+      <div><div class="h5 mb-0">${{ budget_allocated|floatformat:0|intcomma }}</div>
+        <small class="text-muted">{% trans "Committed" %} · ${{ budget_spent|floatformat:0|intcomma }} {% trans "spent" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon primary"><i class="bi bi-graph-up-arrow"></i></div>
+      <div><div class="h5 mb-0">{{ project.current_progress }}%</div>
+        <small class="text-muted">{% trans "Physical progress" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon warning"><i class="bi bi-cash-stack"></i></div>
+      <div><div class="h5 mb-0">{% if project.utilization_percent is not None %}{{ project.utilization_percent }}%{% else %}—{% endif %}</div>
+        <small class="text-muted">{% trans "Budget utilization" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon danger"><i class="bi bi-hourglass-split"></i></div>
+      <div><div class="h5 mb-0">{% if days_remaining is not None %}{{ days_remaining }}{% else %}—{% endif %}</div>
+        <small class="text-muted">{% trans "Days remaining" %}{% if project.time_elapsed_percent is not None %} · {{ project.time_elapsed_percent }}% {% trans "elapsed" %}{% endif %}</small></div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Main column -->
+  <div class="col-xl-8">
+
+    <!-- Overview -->
+    <div class="card mb-4">
+      <div class="card-header"><h5 class="card-title mb-0">{% trans "Overview" %}</h5></div>
+      <div class="card-body">
+        <p class="mb-3">{{ project.description|default:"—"|linebreaksbr }}</p>
+        <div class="row g-3">
+          <div class="col-sm-3 col-6">
+            <div class="timeline-meta">{% trans "Start date" %}</div>
+            <div class="fw-medium">{{ project.start_date|default:"—" }}</div>
+          </div>
+          <div class="col-sm-3 col-6">
+            <div class="timeline-meta">{% trans "End date" %}</div>
+            <div class="fw-medium">{{ project.end_date|default:"—" }}</div>
+          </div>
+          <div class="col-sm-3 col-6">
+            <div class="timeline-meta">{% trans "Created by" %}</div>
+            <div class="fw-medium">{{ project.created_by|default:"—" }}</div>
+          </div>
+          <div class="col-sm-3 col-6">
+            <div class="timeline-meta">{% trans "Registered" %}</div>
+            <div class="fw-medium">{{ project.created_at|date:"Y-m-d" }}</div>
+          </div>
+        </div>
+        {% if alignments %}
+        <hr>
+        <div class="d-flex align-items-center flex-wrap gap-2">
+          <span class="timeline-meta me-1">{% trans "Strategic alignment" %}:</span>
+          {% for a in alignments %}
+            <span class="badge text-bg-primary">{{ a.get_framework_display }} · {{ a.reference }}
+              {% if user.can_write_projects %}
+                <a class="text-reset ms-1" role="button" title="{% trans 'Remove' %}"
+                   hx-post="{% url 'management:alignment-delete' a.pk %}"
+                   hx-confirm="{% trans 'Remove this strategic alignment?' %}"><i class="bi bi-x"></i></a>
+              {% endif %}
+            </span>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% if user.can_write_projects %}
+          <div class="mt-3">
+            <button class="btn btn-sm btn-outline-secondary rounded-3" type="button"
+                    hx-get="{% url 'management:alignment-create' project.pk %}" hx-target="#ocFormBody"
+                    data-bs-toggle="offcanvas" data-bs-target="#ocForm">
+              <i class="bi bi-plus-lg me-1"></i>{% trans "Add alignment" %}</button>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Budget -->
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">{% trans "Budget lines" %}</h5>
+        {% if user.can_write_projects %}
+          <button class="btn btn-sm btn-primary rounded-3" type="button"
+                  hx-get="{% url 'management:budget-create' project.pk %}" hx-target="#ocFormBody"
+                  data-bs-toggle="offcanvas" data-bs-target="#ocForm">
+            <i class="bi bi-plus-lg me-1"></i>{% trans "Add" %}</button>
+        {% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+          <thead><tr>
+            <th>{% trans "Fiscal year" %}</th><th>{% trans "Funder" %}</th><th>{% trans "Source" %}</th>
+            <th class="text-end">{% trans "Allocated (USD)" %}</th><th class="text-end">{% trans "Spent (USD)" %}</th>
+            <th style="min-width:130px;">{% trans "Utilization" %}</th><th></th>
+          </tr></thead>
+          <tbody>
+            {% for b in budgets %}
+            <tr>
+              <td class="fw-medium">FY{{ b.fiscal_year }}</td>
+              <td>{% if b.organization %}<span class="badge text-bg-light border">{{ b.organization }}</span>{% else %}—{% endif %}</td>
+              <td><small class="text-muted">{{ b.get_funding_source_display }}</small></td>
+              <td class="text-end">${{ b.allocated_amount|floatformat:0|intcomma }}</td>
+              <td class="text-end">${{ b.spent_amount|floatformat:0|intcomma }}</td>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="progress flex-grow-1" style="height:6px;">
+                    <div class="progress-bar bg-info" style="width: {% widthratio b.spent_amount b.allocated_amount 100 %}%"></div>
+                  </div>
+                  <small class="text-muted">{% widthratio b.spent_amount b.allocated_amount 100 %}%</small>
+                </div>
+              </td>
+              <td class="text-end">
+                {% if user.can_write_projects %}
+                  <button class="btn btn-sm btn-outline-secondary" type="button" title="{% trans 'Edit' %}"
+                          hx-get="{% url 'management:budget-update' b.pk %}" hx-target="#ocFormBody"
+                          data-bs-toggle="offcanvas" data-bs-target="#ocForm"><i class="bi bi-pencil"></i></button>
+                  <button class="btn btn-sm btn-outline-danger" type="button" title="{% trans 'Delete' %}"
+                          hx-post="{% url 'management:budget-delete' b.pk %}"
+                          hx-confirm="{% trans 'Delete this budget line?' %}"><i class="bi bi-trash"></i></button>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7">
+              <div class="empty-state"><i class="bi bi-bank"></i>
+                <div class="fw-medium">{% trans "No budget lines yet" %}</div>
+                <small>{% trans "Every project must have a financial record." %}</small>
+              </div>
+            </td></tr>
+            {% endfor %}
+          </tbody>
+          {% if budgets %}
+          <tfoot><tr class="fw-semibold">
+            <td colspan="3">{% trans "Total" %}</td>
+            <td class="text-end">${{ budget_allocated|floatformat:0|intcomma }}</td>
+            <td class="text-end">${{ budget_spent|floatformat:0|intcomma }}</td>
+            <td colspan="2"></td>
+          </tr></tfoot>
+          {% endif %}
+        </table>
+      </div>
+    </div>
+
+    <!-- Progress updates timeline -->
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">{% trans "Progress updates" %}</h5>
+        {% if user.can_write_projects %}
+          <button class="btn btn-sm btn-primary rounded-3" type="button"
+                  hx-get="{% url 'management:update-create' project.pk %}" hx-target="#ocFormBody"
+                  data-bs-toggle="offcanvas" data-bs-target="#ocForm">
+            <i class="bi bi-plus-lg me-1"></i>{% trans "Report progress" %}</button>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        {% if updates %}
+        <div class="timeline">
+          {% for u in updates %}
+          <div class="timeline-item">
+            <span class="timeline-dot"></span>
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+              <div>
+                <span class="badge text-bg-success">{{ u.progress_percent }}%</span>
+                <span class="timeline-meta ms-2">{{ u.update_date }}</span>
+                {% if u.notes %}<div class="mt-1">{{ u.notes|linebreaksbr }}</div>{% endif %}
+                {% if u.attachment %}
+                  <a class="small" href="{{ u.attachment.url }}" target="_blank" rel="noopener">
+                    <i class="bi bi-paperclip"></i> {% trans "attachment" %}</a>
+                {% endif %}
+              </div>
+              {% if user.can_write_projects %}
+                <div class="text-nowrap">
+                  <button class="btn btn-sm btn-outline-secondary" type="button" title="{% trans 'Edit' %}"
+                          hx-get="{% url 'management:update-update' u.pk %}" hx-target="#ocFormBody"
+                          data-bs-toggle="offcanvas" data-bs-target="#ocForm"><i class="bi bi-pencil"></i></button>
+                  <button class="btn btn-sm btn-outline-danger" type="button" title="{% trans 'Delete' %}"
+                          hx-post="{% url 'management:update-delete' u.pk %}"
+                          hx-confirm="{% trans 'Delete this progress report?' %}"><i class="bi bi-trash"></i></button>
+                </div>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state"><i class="bi bi-graph-up-arrow"></i>
+          <div class="fw-medium">{% trans "No progress reports yet" %}</div>
+          <small>{% trans "Reports drive the tracking status and the timeline chart." %}</small>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Documents -->
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">{% trans "Documents" %}</h5>
+        {% if user.can_write_projects %}
+          <button class="btn btn-sm btn-primary rounded-3" type="button"
+                  hx-get="{% url 'management:document-create' project.pk %}" hx-target="#ocFormBody"
+                  data-bs-toggle="offcanvas" data-bs-target="#ocForm">
+            <i class="bi bi-plus-lg me-1"></i>{% trans "Upload" %}</button>
+        {% endif %}
+      </div>
+      <div class="card-body p-0">
+        {% if documents %}
+        <ul class="list-group list-group-flush">
+          {% for d in documents %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3">
+              <div class="stat-card-icon primary" style="width:36px;height:36px;font-size:1rem;">
+                {% if d.document_type == 'REPORT' %}<i class="bi bi-file-earmark-text"></i>
+                {% elif d.document_type == 'CONTRACT' %}<i class="bi bi-file-earmark-ruled"></i>
+                {% elif d.document_type == 'MAP' %}<i class="bi bi-map"></i>
+                {% else %}<i class="bi bi-file-earmark"></i>{% endif %}
+              </div>
+              <div>
+                <a class="fw-medium text-decoration-none" href="{{ d.file.url }}" target="_blank" rel="noopener">
+                  {{ d.file.name|cut:"documents/" }}</a>
+                <div class="timeline-meta">{{ d.get_document_type_display }} · {{ d.uploaded_at|date:"Y-m-d" }}</div>
+              </div>
+            </div>
+            <div>
+              <a class="btn btn-sm btn-outline-secondary" href="{{ d.file.url }}" target="_blank" rel="noopener" title="{% trans 'Download' %}">
+                <i class="bi bi-download"></i></a>
+              {% if user.can_write_projects %}
+                <button class="btn btn-sm btn-outline-danger" type="button"
+                        hx-post="{% url 'management:document-delete' d.pk %}"
+                        hx-confirm="{% trans 'Delete this document?' %}"><i class="bi bi-trash"></i></button>
+              {% endif %}
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="empty-state"><i class="bi bi-folder2-open"></i>
+          <div class="fw-medium">{% trans "No documents" %}</div>
+          <small>{% trans "Upload reports, contracts or maps for this project." %}</small>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Side rail -->
+  <div class="col-xl-4">
+    <div class="side-rail">
+
+      <div class="card mb-4">
+        <div id="map"></div>
+        <div class="card-body py-2">
+          <small class="text-muted"><i class="bi bi-geo-alt me-1"></i>{{ project.municipality.name }}
+            · {{ loc.lat|floatformat:4 }}, {{ loc.lng|floatformat:4 }}</small>
+        </div>
+      </div>
+
+      <div class="card mb-4">
+        <div class="card-header"><h5 class="card-title mb-0">{% trans "Performance" %}</h5></div>
+        <div class="card-body">
+          <div class="mb-2">
+            <div class="d-flex justify-content-between small mb-1">
+              <span>{% trans "Physical progress" %}</span><span>{{ project.current_progress }}%</span>
+            </div>
+            <div class="progress" style="height:8px;">
+              <div class="progress-bar bg-success" style="width: {{ project.current_progress }}%"></div>
+            </div>
+          </div>
+          {% if project.utilization_percent is not None %}
+          <div class="mb-2">
+            <div class="d-flex justify-content-between small mb-1">
+              <span>{% trans "Budget utilization" %}</span><span>{{ project.utilization_percent }}%</span>
+            </div>
+            <div class="progress" style="height:8px;">
+              <div class="progress-bar bg-info" style="width: {{ project.utilization_percent }}%"></div>
+            </div>
+          </div>
+          {% endif %}
+          {% if project.time_elapsed_percent is not None %}
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small mb-1">
+              <span>{% trans "Time elapsed" %}</span><span>{{ project.time_elapsed_percent }}%</span>
+            </div>
+            <div class="progress" style="height:8px;">
+              <div class="progress-bar bg-secondary" style="width: {{ project.time_elapsed_percent }}%"></div>
+            </div>
+          </div>
+          {% endif %}
+          {% if timeline %}
+            <canvas id="progressChart" height="150"></canvas>
+            {{ timeline|json_script:"timeline-data" }}
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card mb-4">
+        <div class="card-header"><h5 class="card-title mb-0">{% trans "Risk exposure" %}</h5></div>
+        <div class="card-body">
+          {% if risk_zones %}
+            {% for z in risk_zones %}
+            <div class="d-flex justify-content-between align-items-center {% if not forloop.last %}border-bottom{% endif %} py-2">
+              <span>
+                {% if z.risk_type == 'FLOOD' %}<i class="bi bi-water me-2 text-primary"></i>
+                {% elif z.risk_type == 'LANDSLIDE' %}<i class="bi bi-layers me-2 text-warning"></i>
+                {% elif z.risk_type == 'COASTAL' %}<i class="bi bi-tsunami me-2 text-info"></i>
+                {% elif z.risk_type == 'FOREST_FIRE' %}<i class="bi bi-fire me-2 text-danger"></i>
+                {% else %}<i class="bi bi-sun me-2 text-warning"></i>{% endif %}
+                {{ z.name }}
+              </span>
+              {% if z.risk_level == 'HIGH' %}<span class="badge text-bg-danger">{{ z.get_risk_level_display }}</span>
+              {% elif z.risk_level == 'MEDIUM' %}<span class="badge text-bg-warning">{{ z.get_risk_level_display }}</span>
+              {% else %}<span class="badge text-bg-success">{{ z.get_risk_level_display }}</span>{% endif %}
+            </div>
+            {% endfor %}
+          {% else %}
+            <p class="text-muted small mb-0"><i class="bi bi-shield-check me-1 text-success"></i>
+              {% trans "Not located within any known risk zone." %}</p>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% if user.can_write_projects %}
+<!-- Shared offcanvas for child-record forms (filled by HTMX) -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="ocForm" aria-label="{% trans 'Form' %}" style="width:430px;max-width:92vw;">
+  <div class="offcanvas-header border-bottom">
+    <span class="fw-semibold">{{ project.title|truncatechars:36 }}</span>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
+  </div>
+  <div class="offcanvas-body" id="ocFormBody">
+    <div class="text-center text-muted py-5">
+      <div class="spinner-border spinner-border-sm me-2"></div>{% trans "Loading…" %}
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const loc = JSON.parse(document.getElementById('loc-data').textContent);
+  const title = JSON.parse(document.getElementById('title-data').textContent);
+  const map = L.map('map', { scrollWheelZoom: false }).setView([loc.lat, loc.lng], 11);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    { attribution: '&copy; OpenStreetMap' }).addTo(map);
+  L.marker([loc.lat, loc.lng]).addTo(map).bindPopup(title);
+
+  const tlEl = document.getElementById('timeline-data');
+  if (tlEl) {
+    Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+    const timeline = JSON.parse(tlEl.textContent);
+    new Chart(document.getElementById('progressChart'), {
+      type: 'line',
+      data: {
+        labels: timeline.map(t => t.date),
+        datasets: [{
+          label: '{% trans "Reported progress (%)" %}',
+          data: timeline.map(t => t.pct),
+          borderColor: '#16a34a',
+          backgroundColor: 'rgba(22,163,74,.12)',
+          fill: true, tension: 0.3, pointRadius: 4,
+        }],
+      },
+      options: {
+        scales: { y: { min: 0, max: 100, ticks: { callback: v => v + '%' } } },
+        plugins: { legend: { display: false } },
+      },
+    });
+  }
+</script>
+{% endblock %}

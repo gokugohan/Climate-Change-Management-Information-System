@@ -1,0 +1,73 @@
+{% extends "management/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Reports" %} — CCMIS{% endblock %}
+{% block content %}
+
+{% include "management/_page_header.html" with page_title=_("Reports") %}
+
+<p class="text-muted mb-4">{% trans "Official reporting templates for government and GCF compliance (PRD §9). View on screen; ADMIN and AUDITOR roles can export PDF and Excel." %}</p>
+
+<div class="row g-4">
+  <div class="col-12 col-md-6 col-xxl-3">
+    <div class="card card-lift h-100"><div class="card-body d-flex flex-column">
+      <div class="stat-card-icon primary mb-3"><i class="bi bi-calendar3"></i></div>
+      <h5>{% trans "Annual Climate Project Report" %}</h5>
+      <p class="text-muted small flex-grow-1">{% trans "Portfolio, funding and risk summary for one fiscal year — the APR companion." %}</p>
+      <form method="get" action="{% url 'management:report-annual' %}" class="d-flex gap-2">
+        <select class="form-select form-select-sm" name="year" style="max-width:110px;">
+          {% for y in years %}<option value="{{ y }}" {% if y == cur_year %}selected{% endif %}>{{ y }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-sm btn-primary rounded-3" type="submit">{% trans "Open" %}</button>
+      </form>
+    </div></div>
+  </div>
+
+  <div class="col-12 col-md-6 col-xxl-3">
+    <div class="card card-lift h-100"><div class="card-body d-flex flex-column">
+      <div class="stat-card-icon success mb-3"><i class="bi bi-bank"></i></div>
+      <h5>{% trans "Budget Utilization Report" %}</h5>
+      <p class="text-muted small flex-grow-1">{% trans "Every budget line with allocated vs spent and utilization, by project and funder." %}</p>
+      <form method="get" action="{% url 'management:report-budget' %}" class="d-flex gap-2">
+        <select class="form-select form-select-sm" name="year" style="max-width:110px;">
+          <option value="">{% trans "All years" %}</option>
+          {% for y in years %}<option value="{{ y }}">{{ y }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-sm btn-primary rounded-3" type="submit">{% trans "Open" %}</button>
+      </form>
+    </div></div>
+  </div>
+
+  <div class="col-12 col-md-6 col-xxl-3">
+    <div class="card card-lift h-100"><div class="card-body d-flex flex-column">
+      <div class="stat-card-icon danger mb-3"><i class="bi bi-exclamation-triangle"></i></div>
+      <h5>{% trans "Risk Exposure Report" %}</h5>
+      <p class="text-muted small flex-grow-1">{% trans "Hazard-by-hazard exposure of projects and budget, with the high-risk project list." %}</p>
+      <a class="btn btn-sm btn-primary rounded-3 align-self-start" href="{% url 'management:report-risk' %}">{% trans "Open" %}</a>
+    </div></div>
+  </div>
+
+  <div class="col-12 col-md-6 col-xxl-3">
+    <div class="card card-lift h-100"><div class="card-body d-flex flex-column">
+      <div class="stat-card-icon warning mb-3"><i class="bi bi-map"></i></div>
+      <h5>{% trans "Municipality Climate Scorecard" %}</h5>
+      <p class="text-muted small flex-grow-1">{% trans "Per-municipality performance: projects, budget, utilization, risk and progress." %}</p>
+      <a class="btn btn-sm btn-primary rounded-3 align-self-start" href="{% url 'management:report-scorecard' %}">{% trans "Open" %}</a>
+    </div></div>
+  </div>
+</div>
+
+{% if user.is_admin_role or user.is_auditor %}
+<div class="card mt-4"><div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div>
+    <h5 class="mb-1">{% trans "GIS data exports (GeoJSON)" %}</h5>
+    <small class="text-muted">{% trans "Full-precision spatial data for external GIS tools (PRD §9.2)." %}</small>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary rounded-3" href="{% url 'management:export-projects-geojson' %}">
+      <i class="bi bi-geo-alt me-1"></i>{% trans "Projects" %}</a>
+    <a class="btn btn-outline-secondary rounded-3" href="{% url 'management:export-riskzones-geojson' %}">
+      <i class="bi bi-exclamation-triangle me-1"></i>{% trans "Risk zones" %}</a>
+  </div>
+</div></div>
+{% endif %}
+{% endblock %}

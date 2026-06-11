@@ -1,0 +1,54 @@
+{% extends "management/base.html" %}
+{% load i18n humanize %}
+{% block title %}{% trans "Projects" %} — CCMIS{% endblock %}
+{% block extra_head %}
+<style>
+  .kpi-chip .stat-card-icon { width: 42px; height: 42px; font-size: 1.1rem; }
+  .progress-thin { height: 6px; }
+</style>
+{% endblock %}
+{% block content %}
+
+{% if user.can_write_projects %}
+  {% url 'management:project-create' as create_url %}
+  {% include "management/_page_header.html" with page_title=_("Project List") header_action_url=create_url header_action_label=_("New project") %}
+{% else %}
+  {% include "management/_page_header.html" with page_title=_("Project List") %}
+{% endif %}
+
+<form id="project-filters" class="row g-2 mb-3"
+      hx-get="{% url 'management:project-list' %}" hx-target="#projects-panel"
+      hx-trigger="change" hx-push-url="true" hx-indicator="#projects-panel">
+  <div class="col-12 col-sm-4 col-xl-3">
+    <div class="input-group input-group-sm">
+      <span class="input-group-text"><i class="bi bi-search"></i></span>
+      <input type="search" name="q" value="{{ cur_q }}" class="form-control"
+             placeholder="{% trans 'Search projects…' %}" autocomplete="off"
+             hx-get="{% url 'management:project-list' %}" hx-target="#projects-panel"
+             hx-include="#project-filters" hx-push-url="true"
+             hx-trigger="input changed delay:400ms, search">
+    </div>
+  </div>
+  <div class="col-auto">
+    <select class="form-select form-select-sm" name="municipality">
+      <option value="">{% trans "All municipalities" %}</option>
+      {% for m in municipalities %}
+        <option value="{{ m.id }}" {% if cur_municipality == m.id|stringformat:'s' %}selected{% endif %}>{{ m.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <select class="form-select form-select-sm" name="status">
+      <option value="">{% trans "All statuses" %}</option>
+      {% for value, label in statuses %}
+        <option value="{{ value }}" {% if cur_status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <input type="hidden" name="page_size" value="{{ cur_page_size }}">
+</form>
+
+<div id="projects-panel" hx-indicator="#projects-panel">
+  {% include "management/partials/project_panel.html" %}
+</div>
+{% endblock %}
