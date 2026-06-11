@@ -1,6 +1,24 @@
 {% extends "management/base.html" %}
 {% load i18n humanize %}
 {% block title %}{% trans "Funding Partners" %} — CCMIS{% endblock %}
+{% block extra_head %}
+<style>
+  .kpi-chip .stat-card-icon { width: 42px; height: 42px; font-size: 1.1rem; }
+  .org-avatar {
+    width: 42px; height: 42px; border-radius: .75rem; flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .8rem; letter-spacing: .02em;
+    background: #dbeafe; color: #1d4ed8;
+  }
+  .org-avatar.t-CLIMATE_FUND { background: #ccfbf1; color: #0f766e; }
+  .org-avatar.t-MULTILATERAL { background: #dbeafe; color: #1d4ed8; }
+  .org-avatar.t-BILATERAL { background: #ede9fe; color: #6d28d9; }
+  .org-avatar.t-GOVERNMENT { background: #fef3c7; color: #b45309; }
+  .org-avatar.t-NGO { background: #fce7f3; color: #be185d; }
+  .bar-cell { min-width: 140px; }
+  .row-inactive { opacity: .55; }
+</style>
+{% endblock %}
 {% block content %}
 
 {% if user.is_admin_role %}
@@ -10,53 +28,110 @@
   {% include "management/_page_header.html" with page_title=_("Funding Partners") %}
 {% endif %}
 
-<div class="row g-3">
-  {% for f in funders %}
-  <div class="col-12 col-md-6 col-xl-4">
-    <div class="card card-lift h-100">
-      <div class="card-body">
-        <div class="d-flex justify-content-between align-items-start mb-2">
-          <div>
-            <h2 class="h6 mb-1">{{ f.name }}
-              {% if not f.is_active %}<span class="badge text-bg-secondary ms-1">{% trans "inactive" %}</span>{% endif %}
-            </h2>
-            <span class="badge text-bg-light border">{{ f.get_org_type_display }}</span>
-          </div>
-          <div class="stat-card-icon success"><i class="bi bi-bank"></i></div>
-        </div>
-        <div class="row text-center my-3">
-          <div class="col-4 border-end">
-            <div class="h5 mb-0">{{ f.project_count }}</div>
-            <small class="text-muted">{% trans "projects" %}</small>
-          </div>
-          <div class="col-4 border-end">
-            <div class="h6 mb-0">${{ f.allocated|default:0|floatformat:0|intcomma }}</div>
-            <small class="text-muted">{% trans "committed" %}</small>
-          </div>
-          <div class="col-4">
-            <div class="h6 mb-0">${{ f.spent|default:0|floatformat:0|intcomma }}</div>
-            <small class="text-muted">{% trans "disbursed" %}</small>
-          </div>
-        </div>
-        <div class="d-flex justify-content-between align-items-center">
-          <small class="text-muted">
-            {% if f.focal_point %}<i class="bi bi-person me-1"></i>{{ f.focal_point }}{% endif %}
-            {% if f.website %}<a class="ms-2" href="{{ f.website }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i></a>{% endif %}
-          </small>
-          <div>
-            <a class="btn btn-sm btn-outline-primary" href="{% url 'management:progress-list' %}?org={{ f.pk }}">
-              {% trans "Track" %}</a>
-            {% if user.is_admin_role %}
-              <a class="btn btn-sm btn-outline-secondary" href="{% url 'management:funder-update' f.pk %}"><i class="bi bi-pencil"></i></a>
-              <a class="btn btn-sm btn-outline-danger" href="{% url 'management:funder-delete' f.pk %}"><i class="bi bi-trash"></i></a>
-            {% endif %}
-          </div>
-        </div>
-      </div>
-    </div>
+<!-- KPI strip -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon primary"><i class="bi bi-bank"></i></div>
+      <div><div class="h4 mb-0">{{ kpi_partners }}</div><small class="text-muted">{% trans "Partners" %}</small></div>
+    </div></div>
   </div>
-  {% empty %}
-  <div class="col-12"><p class="text-muted">{% trans "No funding organizations yet." %}</p></div>
-  {% endfor %}
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon info"><i class="bi bi-patch-check"></i></div>
+      <div><div class="h4 mb-0">{{ kpi_active }}</div><small class="text-muted">{% trans "With active commitments" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon success"><i class="bi bi-cash-stack"></i></div>
+      <div><div class="h4 mb-0">${{ kpi_allocated|floatformat:0|intcomma }}</div><small class="text-muted">{% trans "Committed" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon warning"><i class="bi bi-graph-up-arrow"></i></div>
+      <div><div class="h4 mb-0">${{ kpi_spent|floatformat:0|intcomma }}</div><small class="text-muted">{% trans "Disbursed" %}</small></div>
+    </div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h5 class="card-title mb-0">{% trans "Climate finance portfolio" %}</h5>
+    <a class="btn btn-sm btn-outline-secondary rounded-3" href="{% url 'management:budget-dashboard' %}">
+      <i class="bi bi-cash-coin me-1"></i>{% trans "Budget dashboard" %}</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table align-middle table-hover mb-0">
+      <thead><tr>
+        <th>{% trans "Organization" %}</th>
+        <th class="text-end">{% trans "Projects" %}</th>
+        <th class="text-end">{% trans "Committed (USD)" %}</th>
+        <th class="text-end">{% trans "Disbursed (USD)" %}</th>
+        <th class="bar-cell">{% trans "Utilization" %}</th>
+        <th class="bar-cell">{% trans "Share of portfolio" %}</th>
+        <th></th>
+      </tr></thead>
+      <tbody>
+        {% for f in funders %}
+        <tr {% if not f.is_active %}class="row-inactive"{% endif %}>
+          <td>
+            <div class="d-flex align-items-center gap-3">
+              <div class="org-avatar t-{{ f.org_type }}">{{ f.short_name|default:f.name|truncatechars:5|upper }}</div>
+              <div>
+                <div class="fw-medium">{{ f.name }}
+                  {% if not f.is_active %}<span class="badge text-bg-secondary ms-1">{% trans "inactive" %}</span>{% endif %}
+                  {% if f.website %}<a class="ms-1 small" href="{{ f.website }}" target="_blank" rel="noopener" title="{% trans 'Website' %}"><i class="bi bi-box-arrow-up-right"></i></a>{% endif %}
+                </div>
+                <div class="small text-muted">{{ f.get_org_type_display }}{% if f.focal_point %} · <i class="bi bi-person"></i> {{ f.focal_point }}{% endif %}</div>
+              </div>
+            </div>
+          </td>
+          <td class="text-end">
+            {% if f.project_count %}
+              <a class="badge text-bg-primary text-decoration-none"
+                 href="{% url 'management:progress-list' %}?status=&org={{ f.pk }}"
+                 title="{% trans 'Track this partner\'s projects' %}">{{ f.project_count }}</a>
+            {% else %}<span class="text-muted small">—</span>{% endif %}
+          </td>
+          <td class="text-end fw-medium">${{ f.allocated|default:0|floatformat:0|intcomma }}</td>
+          <td class="text-end">${{ f.spent|default:0|floatformat:0|intcomma }}</td>
+          <td>
+            {% if f.utilization is not None %}
+              <div class="d-flex align-items-center gap-2">
+                <div class="progress flex-grow-1" style="height:6px;">
+                  <div class="progress-bar bg-info" style="width: {{ f.utilization }}%"></div>
+                </div>
+                <small class="text-muted">{{ f.utilization }}%</small>
+              </div>
+            {% else %}<span class="text-muted small">—</span>{% endif %}
+          </td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="progress flex-grow-1" style="height:6px;">
+                <div class="progress-bar bg-success" style="width: {{ f.share }}%"></div>
+              </div>
+              <small class="text-muted">{{ f.share }}%</small>
+            </div>
+          </td>
+          <td class="text-end text-nowrap">
+            {% if user.is_admin_role %}
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'management:funder-update' f.pk %}" title="{% trans 'Edit' %}"><i class="bi bi-pencil"></i></a>
+              <a class="btn btn-sm btn-outline-danger" href="{% url 'management:funder-delete' f.pk %}" title="{% trans 'Delete' %}"><i class="bi bi-trash"></i></a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7">
+          <div class="empty-state"><i class="bi bi-bank"></i>
+            <div class="fw-medium">{% trans "No funding organizations yet" %}</div>
+            <small>{% trans "Add the climate finance partners that fund the portfolio." %}</small>
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

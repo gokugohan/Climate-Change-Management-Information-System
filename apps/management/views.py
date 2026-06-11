@@ -303,6 +303,9 @@ class ProgressListView(LoginRequiredMixin, ListView):
 # Funding organizations (climate finance partners)
 # --------------------------------------------------------------------------- #
 class FunderListView(LoginRequiredMixin, ListView):
+    """Climate finance partners ranked by committed amount, with
+    utilization and share-of-portfolio context."""
+
     model = FundingOrganization
     template_name = "management/funder_list.html"
     context_object_name = "funders"
@@ -312,7 +315,23 @@ class FunderListView(LoginRequiredMixin, ListView):
             project_count=Count("budget_lines__project", distinct=True),
             allocated=Sum("budget_lines__allocated_amount"),
             spent=Sum("budget_lines__spent_amount"),
-        ).order_by("name")
+        ).order_by(models.F("allocated").desc(nulls_last=True), "name")
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        funders = list(ctx["funders"])
+        total_allocated = sum(float(f.allocated or 0) for f in funders)
+        total_spent = sum(float(f.spent or 0) for f in funders)
+        for f in funders:
+            allocated = float(f.allocated or 0)
+            f.utilization = round(float(f.spent or 0) * 100 / allocated) if allocated else None
+            f.share = round(allocated * 100 / total_allocated) if total_allocated else 0
+        ctx["funders"] = funders
+        ctx["kpi_partners"] = len(funders)
+        ctx["kpi_active"] = sum(1 for f in funders if f.project_count)
+        ctx["kpi_allocated"] = total_allocated
+        ctx["kpi_spent"] = total_spent
+        return ctx
 
 
 class FunderCreateView(AdminRequiredMixin, CreateView):
