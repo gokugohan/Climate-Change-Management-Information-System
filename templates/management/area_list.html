@@ -38,28 +38,35 @@
 
 <!-- KPI strip -->
 <div class="row g-3 mb-4">
-  <div class="col-6 col-xl-3">
+  <div class="col-6 col-xl">
     <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
       <div class="stat-card-icon primary"><i class="bi bi-map"></i></div>
       <div><div class="h4 mb-0">{{ municipalities|length }}</div>
         <small class="text-muted">{% trans "Municipalities" %}</small></div>
     </div></div>
   </div>
-  <div class="col-6 col-xl-3">
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon info"><i class="bi bi-folder2-open"></i></div>
+      <div><div class="h4 mb-0">{{ total_projects }}</div>
+        <small class="text-muted">{% trans "Projects nationwide" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl">
     <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
       <div class="stat-card-icon success"><i class="bi bi-geo-alt"></i></div>
       <div><div class="h4 mb-0">{{ total_posts }}</div>
         <small class="text-muted">{% trans "Administrative posts" %}</small></div>
     </div></div>
   </div>
-  <div class="col-6 col-xl-3">
+  <div class="col-6 col-xl">
     <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
       <div class="stat-card-icon warning"><i class="bi bi-houses"></i></div>
       <div><div class="h4 mb-0">{{ total_sucos }}</div>
         <small class="text-muted">{% trans "Sucos (villages)" %}</small></div>
     </div></div>
   </div>
-  <div class="col-6 col-xl-3">
+  <div class="col-6 col-xl">
     <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
       <div class="stat-card-icon danger"><i class="bi bi-star"></i></div>
       <div><div class="h4 mb-0">{{ total_special }}</div>
@@ -75,8 +82,8 @@
       <div class="card-body p-2 position-relative">
         <div id="areaMap"></div>
         <div class="map-mode btn-group btn-group-sm" role="group" aria-label="{% trans 'Map layer' %}">
-          <button type="button" class="btn btn-light active" data-mode="none">{% trans "Boundaries" %}</button>
-          <button type="button" class="btn btn-light" data-mode="projects">{% trans "Projects" %}</button>
+          <button type="button" class="btn btn-light" data-mode="none">{% trans "Boundaries" %}</button>
+          <button type="button" class="btn btn-light active" data-mode="projects">{% trans "Projects" %}</button>
           <button type="button" class="btn btn-light" data-mode="budget">{% trans "Budget" %}</button>
         </div>
         <div class="map-legend" id="mapLegend"></div>
@@ -106,8 +113,11 @@
             </div>
             <div class="text-end">
               <div>
-                <span class="badge rounded-pill text-bg-light border">{{ m.post_count }} <i class="bi bi-geo-alt"></i></span>
-                <span class="badge rounded-pill text-bg-light border">{{ m.suco_count }} <i class="bi bi-houses"></i></span>
+                <a class="badge rounded-pill text-bg-primary text-decoration-none" onclick="event.stopPropagation()"
+                   href="{% url 'management:project-list' %}?municipality={{ m.pk }}"
+                   title="{% trans 'Open this municipality\'s projects' %}">{{ m.project_count }} <i class="bi bi-folder2-open"></i></a>
+                <span class="badge rounded-pill text-bg-light border" title="{% trans 'Administrative posts' %}">{{ m.post_count }} <i class="bi bi-geo-alt"></i></span>
+                <span class="badge rounded-pill text-bg-light border" title="{% trans 'Sucos' %}">{{ m.suco_count }} <i class="bi bi-houses"></i></span>
               </div>
               {% if user.is_admin_role %}
               <div class="row-actions mt-1" onclick="event.stopPropagation()">
@@ -154,8 +164,8 @@
     maxZoom: 18, attribution: '&copy; OpenStreetMap contributors'
   }).addTo(map);
 
-  /* ---------- choropleth modes ---------- */
-  let mode = 'none';
+  /* ---------- choropleth modes (default: color by project count) ---------- */
+  let mode = 'projects';
   const PALETTE = ['#d1fae5', '#6ee7b7', '#34d399', '#059669', '#064e3b'];
   let maxProjects = 1, maxBudget = 1;
 

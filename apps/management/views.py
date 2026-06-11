@@ -568,6 +568,7 @@ class AreaListView(LoginRequiredMixin, ListView):
             .annotate(
                 post_count=Count("children", distinct=True),
                 suco_count=Count("children__children", distinct=True),
+                project_count=Count("projects", distinct=True),
             )
             .order_by("name")
         )
@@ -588,6 +589,7 @@ class AreaListView(LoginRequiredMixin, ListView):
         ctx["total_special"] = AdministrativeArea.objects.filter(
             is_special_region=True
         ).count()
+        ctx["total_projects"] = Project.objects.count()
         return ctx
 
 
