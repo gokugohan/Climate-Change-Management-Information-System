@@ -3,7 +3,12 @@
 {% block title %}{% trans "Budget Dashboard" %} — CCMIS{% endblock %}
 {% block content %}
 
-{% include "management/_page_header.html" with page_title=_("Budget Dashboard") %}
+{% if user.is_admin_role or user.is_auditor %}
+  {% url 'management:report-budget' as report_url %}
+  {% include "management/_page_header.html" with page_title=_("Budget Dashboard") header_action_url=report_url header_action_label=_("Utilization report") %}
+{% else %}
+  {% include "management/_page_header.html" with page_title=_("Budget Dashboard") %}
+{% endif %}
 
 <!-- Stats Row -->
 <div class="dashboard-grid dashboard-grid-4">
@@ -140,6 +145,8 @@
   Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
   const usd = v => '$' + Number(v).toLocaleString();
 
+  const pointer = (evt, els) => { evt.native.target.style.cursor = els.length ? 'pointer' : 'default'; };
+
   const m = get('chart-muni');
   new Chart(document.getElementById('muniChart'), {
     type: 'bar',
@@ -147,7 +154,9 @@
       { label: '{% trans "Allocated" %}', data: m.allocated, backgroundColor: '#3b82f6', borderRadius: 4 },
       { label: '{% trans "Spent" %}', data: m.spent, backgroundColor: '#10b981', borderRadius: 4 },
     ]},
-    options: { scales: { y: { ticks: { callback: usd } } } },
+    options: { scales: { y: { ticks: { callback: usd } } },
+      onClick: (evt, els) => { if (els.length) window.location.href = '/manage/projects/?municipality=' + m.ids[els[0].index]; },
+      onHover: pointer },
   });
 
   const s = get('chart-source');
@@ -166,7 +175,9 @@
       { label: '{% trans "Allocated" %}', data: o.allocated, backgroundColor: '#0d9488', borderRadius: 4 },
       { label: '{% trans "Spent" %}', data: o.spent, backgroundColor: '#10b981', borderRadius: 4 },
     ]},
-    options: { indexAxis: 'y', scales: { x: { ticks: { callback: usd } } } },
+    options: { indexAxis: 'y', scales: { x: { ticks: { callback: usd } } },
+      onClick: (evt, els) => { if (els.length) window.location.href = '/manage/projects/progress/?status=&org=' + o.ids[els[0].index]; },
+      onHover: pointer },
   });
 
   const fy = get('chart-fy');
@@ -176,7 +187,9 @@
       { label: '{% trans "Allocated" %}', data: fy.allocated, backgroundColor: '#3b82f6', borderRadius: 4 },
       { label: '{% trans "Spent" %}', data: fy.spent, backgroundColor: '#10b981', borderRadius: 4 },
     ]},
-    options: { scales: { y: { ticks: { callback: usd } } } },
+    options: { scales: { y: { ticks: { callback: usd } } },
+      onClick: (evt, els) => { if (els.length) window.location.href = '/manage/reports/budget/?year=' + fy.labels[els[0].index]; },
+      onHover: pointer },
   });
 })();
 </script>

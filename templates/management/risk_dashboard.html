@@ -3,7 +3,12 @@
 {% block title %}{% trans "Climate Risk Dashboard" %} — CCMIS{% endblock %}
 {% block content %}
 
-{% include "management/_page_header.html" with page_title=_("Climate Risk Dashboard") %}
+{% if user.is_admin_role or user.is_auditor %}
+  {% url 'management:report-risk' as report_url %}
+  {% include "management/_page_header.html" with page_title=_("Climate Risk Dashboard") header_action_url=report_url header_action_label=_("Exposure report") %}
+{% else %}
+  {% include "management/_page_header.html" with page_title=_("Climate Risk Dashboard") %}
+{% endif %}
 
 <!-- Stats Row -->
 <div class="dashboard-grid dashboard-grid-4">

@@ -56,81 +56,93 @@
   </div>
 </div>
 
-<!-- Charts Row -->
+<!-- Progress + Milestones -->
 <div class="row g-4 mb-4 mt-0">
   <div class="col-12 col-xl-8">
     <div class="card h-100">
       <div class="card-header d-flex justify-content-between align-items-center">
         <h5 class="card-title mb-0">{% trans "Project Progress" %}</h5>
-        <a href="{% url 'management:progress-list' %}" class="btn btn-sm btn-link">{% trans "Tracking view" %}</a>
+        <span class="small text-muted">{% trans "click a point to open the project" %}</span>
       </div>
-      <div class="card-body"><canvas id="projectProgressChart" height="110"></canvas></div>
+      <div class="card-body"><canvas id="projectProgressChart" height="120"></canvas></div>
     </div>
   </div>
   <div class="col-12 col-xl-4">
     <div class="card h-100">
-      <div class="card-header"><h5 class="card-title mb-0">{% trans "Risk Exposure" %}</h5></div>
-      <div class="card-body d-flex align-items-center justify-content-center">
-        {% if chart_risk.labels %}
-          <canvas id="riskChart" style="max-height:240px;"></canvas>
-        {% else %}
-          <p class="text-muted small mb-0">{% trans "No projects inside risk zones." %}</p>
-        {% endif %}
+      <div class="card-header"><h5 class="card-title mb-0">{% trans "Upcoming Completions" %}</h5></div>
+      <div class="card-body p-0">
+        {% for m in milestones %}
+        <div class="milestone-item">
+          <div class="milestone-date">
+            <span class="milestone-day">{{ m.project.end_date|date:"d" }}</span>
+            <span class="milestone-month">{{ m.project.end_date|date:"M" }}</span>
+          </div>
+          <div class="milestone-info">
+            <div class="milestone-title">
+              <a class="text-decoration-none" href="{% url 'management:project-detail' m.project.pk %}">{{ m.project.title|truncatechars:34 }}</a>
+            </div>
+            <div class="milestone-project">{{ m.project.municipality.name }} · {{ m.project.end_date|date:"Y" }}</div>
+          </div>
+          <span class="badge {% if m.days_left < 90 %}bg-warning-subtle text-warning{% else %}bg-primary-subtle text-primary{% endif %}">
+            {{ m.days_left }} {% trans "days" %}</span>
+        </div>
+        {% empty %}<p class="text-muted small p-3 mb-0">{% trans "No upcoming completion dates." %}</p>{% endfor %}
       </div>
     </div>
   </div>
 </div>
 
-<!-- Active Projects (most at-risk first) -->
-<div class="card mb-4">
-  <div class="card-header d-flex justify-content-between align-items-center">
-    <h5 class="card-title mb-0">{% trans "Active Projects" %} <span class="badge text-bg-secondary">{{ active_total }}</span></h5>
-    <a href="{% url 'management:project-list' %}?status=ACTIVE" class="btn btn-sm btn-link">{% trans "View All" %}</a>
+<!-- Active projects (triage) + workload -->
+<div class="row g-4">
+  <div class="col-12 col-xl-8">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">{% trans "Active Projects" %} <span class="badge text-bg-secondary">{{ active_total }}</span></h5>
+        <a href="{% url 'management:project-list' %}?status=ACTIVE" class="btn btn-sm btn-link">{% trans "View All" %}</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+          <thead><tr>
+            <th>{% trans "Project" %}</th><th>{% trans "Funders" %}</th>
+            <th style="min-width:160px;">{% trans "Progress" %}</th>
+            <th>{% trans "Due" %}</th><th>{% trans "Tracking" %}</th>
+          </tr></thead>
+          <tbody>
+            {% for p in active_projects %}
+            <tr>
+              <td>
+                <a class="fw-medium text-decoration-none" href="{% url 'management:project-detail' p.pk %}">{{ p.title|truncatechars:44 }}</a>
+                <div class="small text-muted">{{ p.municipality.name }}</div>
+              </td>
+              <td>{% for f in p.funders %}<span class="badge text-bg-light border">{{ f }}</span>{% empty %}<span class="text-muted small">—</span>{% endfor %}</td>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="progress flex-grow-1" style="height:8px;">
+                    <div class="progress-bar bg-success" style="width: {{ p.current_progress }}%"></div>
+                  </div>
+                  <small class="text-muted">{{ p.current_progress }}%</small>
+                </div>
+              </td>
+              <td><small>{{ p.end_date|default:"—" }}</small></td>
+              <td>{% include "management/_tracking_badge.html" with status=p.tracking_status %}</td>
+            </tr>
+            {% empty %}<tr><td colspan="5" class="text-muted">{% trans "No active projects." %}</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
-  <div class="table-responsive">
-    <table class="table align-middle table-hover mb-0">
-      <thead class="table-light"><tr>
-        <th>{% trans "Project" %}</th><th>{% trans "Funders" %}</th>
-        <th style="min-width:160px;">{% trans "Progress" %}</th>
-        <th>{% trans "Due" %}</th><th>{% trans "Tracking" %}</th>
-      </tr></thead>
-      <tbody>
-        {% for p in active_projects %}
-        <tr>
-          <td>
-            <a class="fw-medium text-decoration-none" href="{% url 'management:project-detail' p.pk %}">{{ p.title|truncatechars:44 }}</a>
-            <div class="small text-muted">{{ p.municipality.name }}</div>
-          </td>
-          <td>{% for f in p.funders %}<span class="badge text-bg-light border">{{ f }}</span>{% empty %}<span class="text-muted small">—</span>{% endfor %}</td>
-          <td>
-            <div class="d-flex align-items-center gap-2">
-              <div class="progress flex-grow-1" style="height:8px;">
-                <div class="progress-bar bg-success" style="width: {{ p.current_progress }}%"></div>
-              </div>
-              <small class="text-muted">{{ p.current_progress }}%</small>
-            </div>
-          </td>
-          <td><small>{{ p.end_date|default:"—" }}</small></td>
-          <td>{% include "management/_tracking_badge.html" with status=p.tracking_status %}</td>
-        </tr>
-        {% empty %}<tr><td colspan="5" class="text-muted">{% trans "No active projects." %}</td></tr>{% endfor %}
-      </tbody>
-    </table>
-  </div>
-</div>
 
-<!-- Workload & Milestones -->
-<div class="row g-4 mb-4">
-  <div class="col-12 col-xl-6">
+  <div class="col-12 col-xl-4">
     <div class="card h-100">
       <div class="card-header d-flex justify-content-between align-items-center">
         <h5 class="card-title mb-0">{% trans "Municipality Workload" %}</h5>
-        <a href="{% url 'management:area-list' %}" class="btn btn-sm btn-link">{% trans "View All" %}</a>
+        <a href="{% url 'management:area-list' %}" class="btn btn-sm btn-link">{% trans "Map" %}</a>
       </div>
       <div class="card-body p-0">
         <div class="workload-list">
           {% for w in workload %}
-          <div class="workload-item">
+          <a class="workload-item text-decoration-none text-reset" href="{% url 'management:project-list' %}?municipality={{ w.id }}">
             <div class="stat-card-icon primary" style="width:36px;height:36px;flex:0 0 auto;"><i class="bi bi-map"></i></div>
             <div class="workload-info">
               <div class="workload-name">{{ w.name }}</div>
@@ -146,82 +158,26 @@
             </div>
             {% if w.high %}<span class="badge bg-danger-subtle text-danger">{% trans "High load" %}</span>
             {% else %}<span class="badge bg-success-subtle text-success">{% trans "Normal" %}</span>{% endif %}
-          </div>
+          </a>
           {% empty %}<p class="text-muted small p-3 mb-0">{% trans "No projects yet." %}</p>{% endfor %}
         </div>
       </div>
     </div>
   </div>
-
-  <div class="col-12 col-xl-6">
-    <div class="card h-100">
-      <div class="card-header"><h5 class="card-title mb-0">{% trans "Upcoming Completions" %}</h5></div>
-      <div class="card-body p-0">
-        {% for m in milestones %}
-        <div class="milestone-item">
-          <div class="milestone-date">
-            <span class="milestone-day">{{ m.project.end_date|date:"d" }}</span>
-            <span class="milestone-month">{{ m.project.end_date|date:"M" }}</span>
-          </div>
-          <div class="milestone-info">
-            <div class="milestone-title">
-              <a class="text-decoration-none" href="{% url 'management:project-detail' m.project.pk %}">{{ m.project.title|truncatechars:40 }}</a>
-            </div>
-            <div class="milestone-project">{{ m.project.municipality.name }} · {{ m.project.end_date|date:"Y" }}</div>
-          </div>
-          <span class="badge {% if m.days_left < 90 %}bg-warning-subtle text-warning{% else %}bg-primary-subtle text-primary{% endif %}">
-            {{ m.days_left }} {% trans "days" %}</span>
-        </div>
-        {% empty %}<p class="text-muted small p-3 mb-0">{% trans "No upcoming completion dates." %}</p>{% endfor %}
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Activity & Fiscal Years -->
-<div class="row g-4">
-  <div class="col-12 col-xl-5">
-    <div class="card h-100">
-      <div class="card-header"><h5 class="card-title mb-0">{% trans "Recent Activity" %}</h5></div>
-      <div class="card-body">
-        {% for u in recent_updates %}
-        <div class="activity-item">
-          <div class="activity-icon success"><i class="bi bi-graph-up-arrow"></i></div>
-          <div class="activity-content">
-            <div class="activity-title">
-              <a href="{% url 'management:project-detail' u.project.pk %}">{{ u.project.title|truncatechars:34 }}</a>
-              {% trans "reported" %} {{ u.progress_percent }}%
-            </div>
-            <div class="activity-time">{{ u.update_date }}</div>
-          </div>
-        </div>
-        {% empty %}<p class="text-muted small mb-0">{% trans "No progress reports yet." %}</p>{% endfor %}
-      </div>
-    </div>
-  </div>
-  <div class="col-12 col-xl-7">
-    <div class="card h-100">
-      <div class="card-header"><h5 class="card-title mb-0">{% trans "Fiscal Year Allocation vs Disbursement" %}</h5></div>
-      <div class="card-body"><canvas id="fyChart" height="120"></canvas></div>
-    </div>
-  </div>
 </div>
 
 {{ chart_progress|json_script:"chart-progress" }}
-{{ chart_risk|json_script:"chart-risk" }}
-{{ chart_fy|json_script:"chart-fy" }}
 {% endblock %}
 
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script>
 (function () {
-  const get = id => JSON.parse(document.getElementById(id).textContent);
+  const pr = JSON.parse(document.getElementById('chart-progress').textContent);
   Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
   const LINE_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6'];
 
-  const pr = get('chart-progress');
-  new Chart(document.getElementById('projectProgressChart'), {
+  const chart = new Chart(document.getElementById('projectProgressChart'), {
     type: 'line',
     data: {
       labels: pr.labels,
@@ -229,36 +185,21 @@
         label: s.label, data: s.data, spanGaps: true, tension: .3,
         borderColor: LINE_COLORS[i % LINE_COLORS.length],
         backgroundColor: LINE_COLORS[i % LINE_COLORS.length],
-        pointRadius: 4,
+        pointRadius: 4, pointHitRadius: 10,
       })),
     },
     options: {
       scales: { y: { min: 0, max: 100, ticks: { callback: v => v + '%' } } },
       plugins: { legend: { position: 'bottom' } },
+      onClick: (evt, elements) => {
+        if (!elements.length) return;
+        const id = pr.series[elements[0].datasetIndex].id;
+        if (id) window.location.href = `/manage/projects/${id}/`;
+      },
+      onHover: (evt, elements) => {
+        evt.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+      },
     },
-  });
-
-  const riskEl = document.getElementById('riskChart');
-  if (riskEl) {
-    const rk = get('chart-risk');
-    const RISK_COLORS = { FLOOD: '#2563eb', LANDSLIDE: '#b45309', COASTAL: '#0891b2',
-                          FOREST_FIRE: '#dc2626', DROUGHT: '#ca8a04' };
-    new Chart(riskEl, {
-      type: 'doughnut',
-      data: { labels: rk.labels, datasets: [{ data: rk.counts,
-        backgroundColor: rk.codes.map(c => RISK_COLORS[c] || '#94a3b8'), borderWidth: 0 }]},
-      options: { plugins: { legend: { position: 'bottom' } }, cutout: '62%' },
-    });
-  }
-
-  const fy = get('chart-fy');
-  new Chart(document.getElementById('fyChart'), {
-    type: 'bar',
-    data: { labels: fy.labels, datasets: [
-      { label: '{% trans "Allocated" %}', data: fy.allocated, backgroundColor: '#3b82f6', borderRadius: 4 },
-      { label: '{% trans "Spent" %}', data: fy.spent, backgroundColor: '#10b981', borderRadius: 4 },
-    ]},
-    options: { scales: { y: { ticks: { callback: v => '$' + Number(v).toLocaleString() } } } },
   });
 })();
 </script>

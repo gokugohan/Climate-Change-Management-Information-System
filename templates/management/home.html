@@ -11,7 +11,7 @@
   </nav>
 </div>
 
-<!-- Welcome & Stats Row (ModernAdmin index pattern) -->
+<!-- Welcome & cross-domain KPIs -->
 <div class="row g-4 mb-4">
   <div class="col-12 col-xxl-5">
     <div class="card welcome-card h-100">
@@ -23,11 +23,13 @@
             <i class="bi bi-calendar3"></i> <span id="currentDate"></span>
             <i class="bi bi-clock ms-3"></i> <span id="currentTime"></span>
           </div>
-          <div class="mt-3">
+          <div class="mt-3 d-flex flex-wrap gap-2">
             <a class="btn btn-sm btn-primary rounded-3" href="{% url 'management:progress-list' %}">
               <i class="bi bi-graph-up-arrow me-1"></i>{% trans "Track progress" %}</a>
             <a class="btn btn-sm btn-outline-secondary rounded-3" href="/dashboard/">
               <i class="bi bi-globe-americas me-1"></i>{% trans "GIS map" %}</a>
+            <a class="btn btn-sm btn-outline-secondary rounded-3" href="{% url 'management:report-annual' %}">
+              <i class="bi bi-file-earmark-text me-1"></i>{% trans "Annual report" %}</a>
           </div>
         </div>
         <div class="welcome-illustration"><span style="font-size:4rem;">🌏</span></div>
@@ -42,7 +44,7 @@
         <div class="stat-card-icon primary"><i class="bi bi-folder2-open"></i></div>
       </div>
       <div class="stat-card-value">{{ project_count }}</div>
-      <div class="stat-card-change"><span>{{ at_risk_count }} {% trans "in risk zones" %}</span></div>
+      <div class="stat-card-change"><span>{{ active_count }} {% trans "active" %} · {{ at_risk_count }} {% trans "in risk zones" %}</span></div>
     </div></div>
   </div>
   <div class="col-12 col-md-4 col-xxl">
@@ -52,7 +54,7 @@
         <div class="stat-card-icon success"><i class="bi bi-bank"></i></div>
       </div>
       <div class="stat-card-value">${{ budget.allocated|default:0|floatformat:0|intcomma }}</div>
-      <div class="stat-card-change"><span>${{ budget.spent|default:0|floatformat:0|intcomma }} {% trans "disbursed" %}</span></div>
+      <div class="stat-card-change"><span>${{ budget.spent|default:0|floatformat:0|intcomma }} {% trans "disbursed" %} · {{ utilization }}%</span></div>
     </div></div>
   </div>
   <div class="col-12 col-md-4 col-xxl">
@@ -67,91 +69,61 @@
   </div>
 </div>
 
-<!-- Charts Row -->
+<!-- Needs attention + activity -->
 <div class="row g-4 mb-4">
-  <div class="col-lg-8">
+  <div class="col-lg-7">
     <div class="card h-100">
       <div class="card-header d-flex align-items-center justify-content-between">
-        <h2 class="h6 mb-0">{% trans "Budget by municipality (USD)" %}</h2>
-        <a class="btn btn-sm btn-outline-secondary rounded-3" href="{% url 'management:area-list' %}">{% trans "Map view" %}</a>
-      </div>
-      <div class="card-body"><canvas id="budgetChart" height="120"></canvas></div>
-    </div>
-  </div>
-  <div class="col-lg-4">
-    <div class="card h-100">
-      <div class="card-header"><h2 class="h6 mb-0">{% trans "Projects by status" %}</h2></div>
-      <div class="card-body d-flex align-items-center justify-content-center">
-        <canvas id="statusChart" style="max-height:230px;"></canvas>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Funding + Activity Row -->
-<div class="row g-4">
-  <div class="col-lg-4">
-    <div class="card h-100">
-      <div class="card-header d-flex align-items-center justify-content-between">
-        <h2 class="h6 mb-0">{% trans "Funding by organization" %}</h2>
-        <a class="btn btn-sm btn-outline-secondary rounded-3" href="{% url 'management:funder-list' %}">{% trans "Partners" %}</a>
-      </div>
-      <div class="card-body"><canvas id="funderChart" height="200"></canvas></div>
-    </div>
-  </div>
-
-  <div class="col-lg-5">
-    <div class="card h-100">
-      <div class="card-header d-flex align-items-center justify-content-between">
-        <h2 class="h6 mb-0">{% trans "Recent projects" %}</h2>
-        <a class="btn btn-sm btn-outline-secondary rounded-3" href="{% url 'management:project-list' %}">{% trans "View all" %}</a>
+        <h2 class="h6 mb-0">{% trans "Needs attention" %} <span class="badge text-bg-danger">{{ attention_count }}</span></h2>
+        <a class="btn btn-sm btn-link" href="{% url 'management:progress-list' %}">{% trans "Progress Tracking" %}</a>
       </div>
       <div class="table-responsive">
         <table class="table align-middle table-hover mb-0">
-          <thead class="table-light"><tr>
-            <th>{% trans "Project" %}</th><th>{% trans "Status" %}</th><th class="text-end">{% trans "Progress" %}</th>
+          <thead><tr>
+            <th>{% trans "Project" %}</th><th>{% trans "Municipality" %}</th>
+            <th style="min-width:120px;">{% trans "Progress" %}</th><th>{% trans "Tracking" %}</th>
           </tr></thead>
           <tbody>
-            {% for p in recent_projects %}
+            {% for p in attention_list %}
             <tr>
+              <td><a class="fw-medium text-decoration-none" href="{% url 'management:project-detail' p.pk %}">{{ p.title|truncatechars:38 }}</a></td>
+              <td>{{ p.municipality.name }}</td>
               <td>
-                <a class="fw-medium text-decoration-none" href="{% url 'management:project-detail' p.pk %}">{{ p.title|truncatechars:34 }}</a>
-                <div class="small text-muted">{{ p.municipality.name }}</div>
-              </td>
-              <td>
-                {% if p.status == 'ACTIVE' %}<span class="badge text-bg-success">{{ p.get_status_display }}</span>
-                {% elif p.status == 'PLANNED' %}<span class="badge text-bg-info">{{ p.get_status_display }}</span>
-                {% elif p.status == 'ON_HOLD' %}<span class="badge text-bg-warning">{{ p.get_status_display }}</span>
-                {% else %}<span class="badge text-bg-secondary">{{ p.get_status_display }}</span>{% endif %}
-              </td>
-              <td class="text-end" style="min-width:110px;">
-                <div class="d-flex align-items-center gap-2 justify-content-end">
-                  <div class="progress flex-grow-1" style="height:6px;max-width:70px;">
+                <div class="d-flex align-items-center gap-2">
+                  <div class="progress flex-grow-1" style="height:6px;max-width:80px;">
                     <div class="progress-bar bg-success" style="width: {{ p.current_progress }}%"></div>
                   </div>
                   <small class="text-muted">{{ p.current_progress }}%</small>
                 </div>
               </td>
+              <td>{% include "management/_tracking_badge.html" with status=p.tracking_status %}</td>
             </tr>
-            {% empty %}<tr><td colspan="3" class="text-muted">{% trans "No projects yet." %}</td></tr>{% endfor %}
+            {% empty %}
+            <tr><td colspan="4">
+              <div class="empty-state"><i class="bi bi-check-circle"></i>
+                <div class="fw-medium">{% trans "Everything is on track" %}</div>
+              </div>
+            </td></tr>
+            {% endfor %}
           </tbody>
         </table>
       </div>
     </div>
   </div>
 
-  <div class="col-lg-3">
+  <div class="col-lg-5">
     <div class="card h-100">
       <div class="card-header"><h2 class="h6 mb-0">{% trans "Recent activity" %}</h2></div>
-      <div class="card-body pt-2">
+      <div class="card-body">
         {% for u in recent_updates %}
-        <div class="d-flex gap-2 py-2 {% if not forloop.last %}border-bottom{% endif %}">
-          <div class="stat-card-icon success" style="width:30px;height:30px;font-size:.8rem;flex:0 0 auto;">
-            <i class="bi bi-graph-up-arrow"></i>
-          </div>
-          <div class="small">
-            <div class="fw-medium">{{ u.project.title|truncatechars:30 }}</div>
-            <div class="text-muted">{% trans "progress" %} {{ u.progress_percent }}% · {{ u.update_date }}</div>
+        <div class="activity-item">
+          <div class="activity-icon success"><i class="bi bi-graph-up-arrow"></i></div>
+          <div class="activity-content">
+            <div class="activity-title">
+              <a href="{% url 'management:project-detail' u.project.pk %}">{{ u.project.title|truncatechars:34 }}</a>
+              {% trans "reported" %} {{ u.progress_percent }}%
+            </div>
+            <div class="activity-time">{{ u.update_date }}</div>
           </div>
         </div>
         {% empty %}<p class="text-muted small mb-0">{% trans "No progress reports yet." %}</p>{% endfor %}
@@ -160,16 +132,49 @@
   </div>
 </div>
 
-{{ chart_budget|json_script:"chart-budget" }}
-{{ chart_status|json_script:"chart-status" }}
-{{ chart_funders|json_script:"chart-funders" }}
+<!-- Jump-off cards to the specialist dashboards -->
+<div class="row g-4">
+  <div class="col-md-4">
+    <a class="text-decoration-none" href="{% url 'management:projects-dashboard' %}">
+      <div class="card card-lift h-100"><div class="card-body d-flex align-items-center gap-3">
+        <div class="stat-card-icon primary"><i class="bi bi-kanban"></i></div>
+        <div class="flex-grow-1">
+          <div class="fw-semibold">{% trans "Projects Dashboard" %}</div>
+          <small class="text-muted">{{ active_count }} {% trans "active projects, delivery & milestones" %}</small>
+        </div>
+        <i class="bi bi-chevron-right text-muted"></i>
+      </div></div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a class="text-decoration-none" href="{% url 'management:budget-dashboard' %}">
+      <div class="card card-lift h-100"><div class="card-body d-flex align-items-center gap-3">
+        <div class="stat-card-icon success"><i class="bi bi-cash-coin"></i></div>
+        <div class="flex-grow-1">
+          <div class="fw-semibold">{% trans "Budget Dashboard" %}</div>
+          <small class="text-muted">{{ utilization }}% {% trans "utilization, donors & municipalities" %}</small>
+        </div>
+        <i class="bi bi-chevron-right text-muted"></i>
+      </div></div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a class="text-decoration-none" href="{% url 'management:risk-dashboard' %}">
+      <div class="card card-lift h-100"><div class="card-body d-flex align-items-center gap-3">
+        <div class="stat-card-icon danger"><i class="bi bi-shield-exclamation"></i></div>
+        <div class="flex-grow-1">
+          <div class="fw-semibold">{% trans "Climate Risk Dashboard" %}</div>
+          <small class="text-muted">{{ at_risk_count }} {% trans "projects exposed to hazards" %}</small>
+        </div>
+        <i class="bi bi-chevron-right text-muted"></i>
+      </div></div>
+    </a>
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script>
-(function () {
-  /* live date & time (welcome card) */
   const d = document.getElementById('currentDate'), t = document.getElementById('currentTime');
   function tick() {
     const now = new Date();
@@ -177,40 +182,5 @@
     t.textContent = now.toLocaleTimeString();
   }
   tick(); setInterval(tick, 1000);
-
-  const get = id => JSON.parse(document.getElementById(id).textContent);
-  Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
-
-  /* Budget by municipality — grouped bar (CLAUDE.md: bar charts for budgets) */
-  const b = get('chart-budget');
-  new Chart(document.getElementById('budgetChart'), {
-    type: 'bar',
-    data: { labels: b.labels, datasets: [
-      { label: '{% trans "Allocated" %}', data: b.allocated, backgroundColor: '#3b82f6', borderRadius: 4 },
-      { label: '{% trans "Spent" %}', data: b.spent, backgroundColor: '#10b981', borderRadius: 4 },
-    ]},
-    options: { scales: { y: { ticks: { callback: v => '$' + Number(v).toLocaleString() } } } },
-  });
-
-  /* Projects by status — doughnut */
-  const s = get('chart-status');
-  const STATUS_COLOR = { ACTIVE: '#16a34a', PLANNED: '#0ea5e9', ON_HOLD: '#f59e0b', COMPLETED: '#64748b' };
-  new Chart(document.getElementById('statusChart'), {
-    type: 'doughnut',
-    data: { labels: s.labels, datasets: [{ data: s.counts,
-      backgroundColor: s.labels.map(l => STATUS_COLOR[l] || '#94a3b8'), borderWidth: 0 }]},
-    options: { plugins: { legend: { position: 'bottom' } }, cutout: '62%' },
-  });
-
-  /* Funding by organization — horizontal bar */
-  const f = get('chart-funders');
-  new Chart(document.getElementById('funderChart'), {
-    type: 'bar',
-    data: { labels: f.labels, datasets: [{ label: '{% trans "Committed (USD)" %}',
-      data: f.allocated, backgroundColor: '#0d9488', borderRadius: 4 }]},
-    options: { indexAxis: 'y', plugins: { legend: { display: false } },
-               scales: { x: { ticks: { callback: v => '$' + Number(v).toLocaleString() } } } },
-  });
-})();
 </script>
 {% endblock %}

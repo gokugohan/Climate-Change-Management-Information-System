@@ -70,11 +70,14 @@ class BudgetDashboardView(LoginRequiredMixin, TemplateView):
         ).distinct().count()
 
         by_muni = list(
-            Budget.objects.values("project__municipality__name")
+            Budget.objects.values(
+                "project__municipality__id", "project__municipality__name"
+            )
             .annotate(allocated=Sum("allocated_amount"), spent=Sum("spent_amount"))
             .order_by("-allocated")
         )
         ctx["chart_muni"] = {
+            "ids": [r["project__municipality__id"] for r in by_muni],
             "labels": [r["project__municipality__name"] for r in by_muni],
             "allocated": [float(r["allocated"] or 0) for r in by_muni],
             "spent": [float(r["spent"] or 0) for r in by_muni],
@@ -92,11 +95,12 @@ class BudgetDashboardView(LoginRequiredMixin, TemplateView):
 
         by_org = list(
             Budget.objects.filter(organization__isnull=False)
-            .values("organization__short_name")
+            .values("organization__id", "organization__short_name")
             .annotate(allocated=Sum("allocated_amount"), spent=Sum("spent_amount"))
             .order_by("-allocated")
         )
         ctx["chart_org"] = {
+            "ids": [r["organization__id"] for r in by_org],
             "labels": [r["organization__short_name"] for r in by_org],
             "allocated": [float(r["allocated"] or 0) for r in by_org],
             "spent": [float(r["spent"] or 0) for r in by_org],

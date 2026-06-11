@@ -46,57 +46,36 @@ from .mixins import AdminRequiredMixin, RoleRequiredMixin, WriteRequiredMixin
 # Home
 # --------------------------------------------------------------------------- #
 class HomeView(LoginRequiredMixin, TemplateView):
+    """Executive overview: cross-domain KPIs, what needs attention, and
+    jump-offs to the specialist dashboards. Money charts live on the Budget
+    dashboard; delivery charts on the Projects dashboard; risk on Climate
+    Risk — nothing is duplicated here."""
+
     template_name = "management/home.html"
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        projects = Project.objects.all()
-        by_status = list(
-            projects.values("status").annotate(n=Count("id")).order_by("status")
+        portfolio = list(
+            Project.objects.select_related("municipality").prefetch_related("updates")
         )
-        budget_by_muni = list(
-            Budget.objects.values(name=models.F("project__municipality__name"))
-            .annotate(allocated=Sum("allocated_amount"), spent=Sum("spent_amount"))
-            .order_by("-allocated")[:10]
+        severity = {"STALLED": 0, "BEHIND": 1, "NO_DATA": 2}
+        attention = [p for p in portfolio if p.tracking_status in severity]
+        attention.sort(key=lambda p: severity[p.tracking_status])
+
+        budget = Budget.objects.aggregate(
+            allocated=Sum("allocated_amount"), spent=Sum("spent_amount")
         )
-        funder_totals = list(
-            Budget.objects.filter(organization__isnull=False)
-            .values(name=models.F("organization__short_name"))
-            .annotate(allocated=Sum("allocated_amount"))
-            .order_by("-allocated")
-        )
+        allocated = budget["allocated"] or 0
+        spent = budget["spent"] or 0
+
         ctx.update(
-            project_count=projects.count(),
-            at_risk_count=projects.in_any_risk_zone().count(),
-            budget=Budget.objects.aggregate(
-                allocated=Sum("allocated_amount"), spent=Sum("spent_amount")
-            ),
-            by_status=by_status,
-            municipality_count=AdministrativeArea.objects.filter(
-                level=AdminLevel.MUNICIPALITY
-            ).count(),
-            risk_zone_count=RiskZone.objects.count(),
-            attention_count=sum(
-                1 for p in projects.prefetch_related("updates")
-                if p.tracking_status in ("STALLED", "BEHIND", "NO_DATA")
-            ),
-            # Chart payloads (consumed via json_script)
-            chart_budget={
-                "labels": [r["name"] for r in budget_by_muni],
-                "allocated": [float(r["allocated"] or 0) for r in budget_by_muni],
-                "spent": [float(r["spent"] or 0) for r in budget_by_muni],
-            },
-            chart_status={
-                "labels": [r["status"] for r in by_status],
-                "counts": [r["n"] for r in by_status],
-            },
-            chart_funders={
-                "labels": [r["name"] for r in funder_totals],
-                "allocated": [float(r["allocated"] or 0) for r in funder_totals],
-            },
-            recent_projects=projects.select_related("municipality")
-            .prefetch_related("updates")
-            .order_by("-created_at")[:5],
+            project_count=len(portfolio),
+            active_count=sum(1 for p in portfolio if p.status == "ACTIVE"),
+            at_risk_count=Project.objects.in_any_risk_zone().count(),
+            budget=budget,
+            utilization=round(float(spent) * 100 / float(allocated)) if allocated else 0,
+            attention_count=len(attention),
+            attention_list=attention[:6],
             recent_updates=ProjectUpdate.objects.select_related("project")
             .order_by("-update_date", "-id")[:6],
         )
@@ -187,14 +166,13 @@ class ProjectMapView(LoginRequiredMixin, TemplateView):
 
 
 class ProjectsDashboardView(LoginRequiredMixin, TemplateView):
-    """Portfolio analytics dashboard (ModernAdmin dashboard-projects analogue)."""
+    """Delivery-focused portfolio dashboard. Money charts live on the Budget
+    dashboard; risk analytics on the Climate Risk dashboard."""
 
     template_name = "management/projects_dashboard.html"
 
     def get_context_data(self, **kwargs):
         from django.utils import timezone
-
-        from apps.geo.models import RiskType, RiskZone
 
         ctx = super().get_context_data(**kwargs)
         today = timezone.localdate()
@@ -219,6 +197,7 @@ class ProjectsDashboardView(LoginRequiredMixin, TemplateView):
             "series": [
                 {
                     "label": p.title[:28],
+                    "id": p.pk,  # drill-down target
                     "data": [
                         next(
                             (u.progress_percent for u in p.updates.all()
@@ -230,34 +209,6 @@ class ProjectsDashboardView(LoginRequiredMixin, TemplateView):
                 }
                 for p in reporting
             ],
-        }
-
-        risk_dist = []
-        for rtype in RiskType:
-            n = Project.objects.filter(
-                models.Exists(
-                    RiskZone.objects.filter(
-                        risk_type=rtype, geometry__contains=models.OuterRef("location")
-                    )
-                )
-            ).count()
-            if n:
-                risk_dist.append({"label": rtype.label, "code": rtype.value, "n": n})
-        ctx["chart_risk"] = {
-            "labels": [r["label"] for r in risk_dist],
-            "codes": [r["code"] for r in risk_dist],
-            "counts": [r["n"] for r in risk_dist],
-        }
-
-        fy = list(
-            Budget.objects.values("fiscal_year")
-            .annotate(allocated=Sum("allocated_amount"), spent=Sum("spent_amount"))
-            .order_by("fiscal_year")
-        )
-        ctx["chart_fy"] = {
-            "labels": [r["fiscal_year"] for r in fy],
-            "allocated": [float(r["allocated"] or 0) for r in fy],
-            "spent": [float(r["spent"] or 0) for r in fy],
         }
 
         # Active projects needing the most attention first; capped for layout.
@@ -275,6 +226,7 @@ class ProjectsDashboardView(LoginRequiredMixin, TemplateView):
         max_n = max((c["n"] for c in counts), default=1)
         ctx["workload"] = [
             {
+                "id": c["municipality__id"],
                 "name": c["municipality__name"],
                 "n": c["n"],
                 "pct": round(c["n"] * 100 / max_n),
@@ -289,9 +241,6 @@ class ProjectsDashboardView(LoginRequiredMixin, TemplateView):
             {"project": p, "days_left": (p.end_date - today).days}
             for p in upcoming[:5]
         ]
-        ctx["recent_updates"] = ProjectUpdate.objects.select_related(
-            "project"
-        ).order_by("-update_date", "-id")[:6]
         return ctx
 
 
