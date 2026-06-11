@@ -108,7 +108,7 @@ def risk_report_data() -> dict:
             total=Sum("allocated_amount")
         )["total"] or 0
         hazards.append({
-            "hazard": rtype.label,
+            "hazard": str(rtype.label),  # force lazy i18n proxy for openpyxl
             "zones": zones.count(),
             "high_zones": zones.filter(risk_level=RiskLevel.HIGH).count(),
             "projects": exposed.count(),
