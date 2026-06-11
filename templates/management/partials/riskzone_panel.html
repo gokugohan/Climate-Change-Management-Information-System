@@ -1,0 +1,123 @@
+{% load i18n humanize %}
+<!-- Filter-aware exposure KPIs -->
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon danger"><i class="bi bi-exclamation-triangle"></i></div>
+      <div><div class="h4 mb-0">{{ kpi_zones }}</div><small class="text-muted">{% trans "Risk zones" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon warning"><i class="bi bi-shield-exclamation"></i></div>
+      <div><div class="h4 mb-0">{{ kpi_high }}</div><small class="text-muted">{% trans "High risk" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon primary"><i class="bi bi-folder2-open"></i></div>
+      <div><div class="h4 mb-0">{{ kpi_exposed }}</div><small class="text-muted">{% trans "Projects exposed" %}</small></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+      <div class="stat-card-icon success"><i class="bi bi-bank"></i></div>
+      <div><div class="h4 mb-0">${{ kpi_budget|floatformat:0|intcomma }}</div><small class="text-muted">{% trans "Budget exposed" %}</small></div>
+    </div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table align-middle table-hover mb-0">
+      <thead><tr>
+        <th>{% trans "Zone" %}</th><th>{% trans "Hazard" %}</th><th>{% trans "Level" %}</th>
+        <th class="text-end">{% trans "Projects inside" %}</th><th></th>
+      </tr></thead>
+      <tbody>
+        {% for z in riskzones %}
+        <tr class="rz-row" data-id="{{ z.pk }}" data-name="{{ z.name }}" role="button" style="cursor:pointer;">
+          <td class="fw-medium">{{ z.name }}</td>
+          <td>
+            {% if z.risk_type == 'FLOOD' %}<i class="bi bi-water me-1 text-primary"></i>
+            {% elif z.risk_type == 'LANDSLIDE' %}<i class="bi bi-layers me-1 text-warning"></i>
+            {% elif z.risk_type == 'COASTAL' %}<i class="bi bi-tsunami me-1 text-info"></i>
+            {% elif z.risk_type == 'FOREST_FIRE' %}<i class="bi bi-fire me-1 text-danger"></i>
+            {% else %}<i class="bi bi-sun me-1 text-warning"></i>{% endif %}
+            {{ z.get_risk_type_display }}
+          </td>
+          <td>
+            {% if z.risk_level == 'HIGH' %}<span class="badge text-bg-danger">{{ z.get_risk_level_display }}</span>
+            {% elif z.risk_level == 'MEDIUM' %}<span class="badge text-bg-warning">{{ z.get_risk_level_display }}</span>
+            {% else %}<span class="badge text-bg-success">{{ z.get_risk_level_display }}</span>{% endif %}
+          </td>
+          <td class="text-end">
+            {% if z.projects_in %}<span class="badge text-bg-primary">{{ z.projects_in }}</span>
+            {% else %}<span class="text-muted small">0</span>{% endif %}
+          </td>
+          <td class="text-end" onclick="event.stopPropagation()">
+            {% if user.is_admin_role %}
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'management:riskzone-update' z.pk %}" title="{% trans 'Edit' %}"><i class="bi bi-pencil"></i></a>
+              <a class="btn btn-sm btn-outline-danger" href="{% url 'management:riskzone-delete' z.pk %}" title="{% trans 'Delete' %}"><i class="bi bi-trash"></i></a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">
+          <div class="empty-state"><i class="bi bi-search"></i>
+            <div class="fw-medium">{% trans "No risk zones found" %}</div>
+            <small>{% trans "Try adjusting the search or filters." %}</small>
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+  <div class="d-flex align-items-center gap-2">
+    <label class="small text-muted mb-0" for="rzPageSize">{% trans "Rows per page" %}</label>
+    <select id="rzPageSize" name="page_size" class="form-select form-select-sm" style="width:auto;"
+            hx-get="{% url 'management:riskzone-list' %}" hx-target="#rz-panel"
+            hx-include="#rz-filters" hx-push-url="true">
+      {% for s in page_sizes %}
+        <option value="{{ s }}" {% if cur_page_size == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <span class="small text-muted">
+      {% blocktrans with n=page_obj.number t=page_obj.paginator.num_pages c=page_obj.paginator.count %}Page {{ n }} of {{ t }} · {{ c }} zones{% endblocktrans %}
+    </span>
+  </div>
+  {% if is_paginated %}
+  <nav>
+    <ul class="pagination pagination-sm mb-0">
+      {% if page_obj.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+             hx-get="?page={{ page_obj.previous_page_number }}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+             hx-target="#rz-panel" hx-push-url="true">&laquo;</a>
+        </li>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        {% if num == page_obj.number %}
+          <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+        {% elif num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ num }}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+               hx-get="?page={{ num }}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+               hx-target="#rz-panel" hx-push-url="true">{{ num }}</a>
+          </li>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+             hx-get="?page={{ page_obj.next_page_number }}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+             hx-target="#rz-panel" hx-push-url="true">&raquo;</a>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+</div>

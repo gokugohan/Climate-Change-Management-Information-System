@@ -166,13 +166,15 @@
 
 /* HTMX: dim swapped panels while a request is in flight */
 #projects-panel.htmx-request,
-#progress-panel.htmx-request {
+#progress-panel.htmx-request,
+#rz-panel.htmx-request {
   opacity: 0.45;
   pointer-events: none;
   transition: opacity 0.15s ease;
 }
 #projects-panel,
-#progress-panel {
+#progress-panel,
+#rz-panel {
   transition: opacity 0.2s ease;
 }
 

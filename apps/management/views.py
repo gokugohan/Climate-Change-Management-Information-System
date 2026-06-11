@@ -525,9 +525,108 @@ class AlignmentDeleteView(_ProjectChildDeleteView):
 # Risk zones (ADMIN only)
 # --------------------------------------------------------------------------- #
 class RiskZoneListView(LoginRequiredMixin, ListView):
+    """Risk zones: split map + list with hazard/level filters and
+    per-zone project exposure."""
+
     model = RiskZone
     template_name = "management/riskzone_list.html"
     context_object_name = "riskzones"
+    paginate_by = 10
+    PAGE_SIZES = [10, 25, 50, 100]
+
+    def get_paginate_by(self, queryset):
+        try:
+            size = int(self.request.GET.get("page_size", self.paginate_by))
+        except (TypeError, ValueError):
+            return self.paginate_by
+        return size if size in self.PAGE_SIZES else self.paginate_by
+
+    def get_template_names(self):
+        if self.request.headers.get("HX-Request"):
+            return ["management/partials/riskzone_panel.html"]
+        return [self.template_name]
+
+    def get_queryset(self):
+        qs = RiskZone.objects.all().order_by("risk_type", "name")
+        rtype = self.request.GET.get("type")
+        level = self.request.GET.get("level")
+        q = self.request.GET.get("q", "").strip()
+        if rtype:
+            qs = qs.filter(risk_type=rtype)
+        if level:
+            qs = qs.filter(risk_level=level)
+        if q:
+            qs = qs.filter(name__icontains=q)
+        return qs
+
+    def get_context_data(self, **kwargs):
+        from apps.geo.models import RiskLevel, RiskType
+
+        ctx = super().get_context_data(**kwargs)
+        ctx["risk_types"] = RiskType.choices
+        ctx["risk_levels"] = RiskLevel.choices
+        ctx["cur_type"] = self.request.GET.get("type", "")
+        ctx["cur_level"] = self.request.GET.get("level", "")
+        ctx["cur_q"] = self.request.GET.get("q", "")
+        params = self.request.GET.copy()
+        params.pop("page", None)
+        ctx["extra_qs"] = params.urlencode()
+        ctx["page_sizes"] = self.PAGE_SIZES
+        ctx["cur_page_size"] = self.get_paginate_by(None)
+
+        # Per-row exposure for the visible page (spatial query per zone).
+        for zone in ctx["riskzones"]:
+            zone.projects_in = Project.objects.filter(
+                location__within=zone.geometry
+            ).count()
+
+        # KPI strip over the FULL filtered set.
+        filtered = self.object_list
+        exposed = Project.objects.filter(
+            models.Exists(
+                filtered.filter(geometry__contains=models.OuterRef("location"))
+            )
+        )
+        ctx["kpi_zones"] = filtered.count()
+        ctx["kpi_high"] = filtered.filter(risk_level="HIGH").count()
+        ctx["kpi_exposed"] = exposed.count()
+        ctx["kpi_budget"] = Budget.objects.filter(project__in=exposed).aggregate(
+            total=Sum("allocated_amount")
+        )["total"] or 0
+        return ctx
+
+
+class RiskZoneProjectsView(LoginRequiredMixin, View):
+    """JSON: projects located inside one risk zone (offcanvas drill-down)."""
+
+    def get(self, request, pk):
+        zone = get_object_or_404(RiskZone, pk=pk)
+        projects = (
+            Project.objects.filter(location__within=zone.geometry)
+            .select_related("municipality")
+            .prefetch_related("updates")
+            .order_by("title")
+        )
+        return JsonResponse({
+            "zone": {
+                "id": zone.pk,
+                "name": zone.name,
+                "type": zone.get_risk_type_display(),
+                "level": zone.get_risk_level_display(),
+                "level_code": zone.risk_level,
+            },
+            "projects": [
+                {
+                    "id": p.pk,
+                    "title": p.title,
+                    "municipality": p.municipality.name,
+                    "status": p.get_status_display(),
+                    "progress": p.current_progress,
+                    "tracking": p.tracking_status,
+                }
+                for p in projects
+            ],
+        })
 
 
 class RiskZoneCreateView(AdminRequiredMixin, CreateView):

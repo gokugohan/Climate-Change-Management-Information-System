@@ -48,6 +48,7 @@ urlpatterns = [
     path("funders/<int:pk>/delete/", views.FunderDeleteView.as_view(), name="funder-delete"),
     # Risk zones
     path("risk-zones/", views.RiskZoneListView.as_view(), name="riskzone-list"),
+    path("risk-zones/<int:pk>/projects/", views.RiskZoneProjectsView.as_view(), name="riskzone-projects"),
     path("risk-zones/new/", views.RiskZoneCreateView.as_view(), name="riskzone-create"),
     path("risk-zones/<int:pk>/edit/", views.RiskZoneUpdateView.as_view(), name="riskzone-update"),
     path("risk-zones/<int:pk>/delete/", views.RiskZoneDeleteView.as_view(), name="riskzone-delete"),

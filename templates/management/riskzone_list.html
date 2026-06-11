@@ -1,6 +1,21 @@
 {% extends "management/base.html" %}
 {% load i18n %}
 {% block title %}{% trans "Risk Zones" %} — CCMIS{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<style>
+  .kpi-chip .stat-card-icon { width: 42px; height: 42px; font-size: 1.1rem; }
+  #rzMap { height: clamp(480px, calc(100vh - 330px), 820px); border-radius: .5rem; z-index: 0; }
+  .rz-row.active > td { background: rgba(220, 38, 38, .07); }
+  .map-legend { position: absolute; bottom: 14px; left: 14px; z-index: 500;
+                background: rgba(255,255,255,.92); border-radius: .4rem; padding: .45rem .7rem;
+                font-size: .78rem; box-shadow: 0 1px 6px rgba(0,0,0,.2); }
+  .map-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; opacity: .75; }
+  [data-theme="dark"] .map-legend { background: rgba(15,23,42,.92); color: #e2e8f0; }
+  #rzOffcanvas { width: 440px; max-width: 92vw; }
+</style>
+{% endblock %}
 {% block content %}
 
 {% if user.is_admin_role %}
@@ -10,39 +25,219 @@
   {% include "management/_page_header.html" with page_title=_("Risk Zones") %}
 {% endif %}
 
-<div class="card">
-  <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
-      <thead class="table-light"><tr>
-        <th>{% trans "Name" %}</th><th>{% trans "Type" %}</th><th>{% trans "Level" %}</th><th></th>
-      </tr></thead>
-      <tbody>
-        {% for z in riskzones %}
-          <tr>
-            <td class="fw-medium">{{ z.name }}</td>
-            <td>
-              {% if z.risk_type == 'FLOOD' %}<i class="bi bi-water me-1 text-primary"></i>
-              {% elif z.risk_type == 'LANDSLIDE' %}<i class="bi bi-layers me-1 text-warning"></i>
-              {% elif z.risk_type == 'COASTAL' %}<i class="bi bi-tsunami me-1 text-info"></i>
-              {% elif z.risk_type == 'FOREST_FIRE' %}<i class="bi bi-fire me-1 text-danger"></i>
-              {% elif z.risk_type == 'DROUGHT' %}<i class="bi bi-sun me-1 text-warning"></i>{% endif %}
-              {{ z.get_risk_type_display }}
-            </td>
-            <td>
-              {% if z.risk_level == 'HIGH' %}<span class="badge text-bg-danger">{{ z.get_risk_level_display }}</span>
-              {% elif z.risk_level == 'MEDIUM' %}<span class="badge text-bg-warning">{{ z.get_risk_level_display }}</span>
-              {% else %}<span class="badge text-bg-success">{{ z.get_risk_level_display }}</span>{% endif %}
-            </td>
-            <td class="text-end">
-              {% if user.is_admin_role %}
-                <a class="btn btn-sm btn-outline-secondary" href="{% url 'management:riskzone-update' z.pk %}"><i class="bi bi-pencil"></i></a>
-                <a class="btn btn-sm btn-outline-danger" href="{% url 'management:riskzone-delete' z.pk %}"><i class="bi bi-trash"></i></a>
-              {% endif %}
-            </td>
-          </tr>
-        {% empty %}<tr><td colspan="4" class="text-muted">{% trans "No risk zones." %}</td></tr>{% endfor %}
-      </tbody>
-    </table>
+<form id="rz-filters" class="row g-2 mb-3 align-items-center"
+      hx-get="{% url 'management:riskzone-list' %}" hx-target="#rz-panel"
+      hx-trigger="change" hx-push-url="true" hx-indicator="#rz-panel">
+  <div class="col-12 col-sm-4 col-xl-3">
+    <div class="input-group input-group-sm">
+      <span class="input-group-text"><i class="bi bi-search"></i></span>
+      <input type="search" name="q" value="{{ cur_q }}" class="form-control"
+             placeholder="{% trans 'Search zones…' %}" autocomplete="off"
+             hx-get="{% url 'management:riskzone-list' %}" hx-target="#rz-panel"
+             hx-include="#rz-filters" hx-push-url="true"
+             hx-trigger="input changed delay:400ms, search">
+    </div>
+  </div>
+  <div class="col-auto">
+    <select class="form-select form-select-sm" name="type">
+      <option value="">{% trans "All hazards" %}</option>
+      {% for value, label in risk_types %}
+        <option value="{{ value }}" {% if cur_type == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <select class="form-select form-select-sm" name="level">
+      <option value="">{% trans "All levels" %}</option>
+      {% for value, label in risk_levels %}
+        <option value="{{ value }}" {% if cur_level == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto ms-auto">
+    <a class="btn btn-sm btn-outline-secondary rounded-3" href="{% url 'management:risk-dashboard' %}">
+      <i class="bi bi-shield-exclamation me-1"></i>{% trans "Climate Risk dashboard" %}</a>
+  </div>
+</form>
+
+<div class="row g-3">
+  <div class="col-xl-5">
+    <div class="card h-100">
+      <div class="card-body p-2 position-relative">
+        <div id="rzMap"></div>
+        <div class="map-legend">
+          <div class="fw-medium mb-1">{% trans "Hazards" %}</div>
+          <div><i style="background:#2563eb"></i>{% trans "Flood" %}</div>
+          <div><i style="background:#b45309"></i>{% trans "Landslide" %}</div>
+          <div><i style="background:#0891b2"></i>{% trans "Coastal" %}</div>
+          <div><i style="background:#dc2626"></i>{% trans "Forest fire" %}</div>
+          <div><i style="background:#ca8a04"></i>{% trans "Drought" %}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-7">
+    <div id="rz-panel" hx-indicator="#rz-panel">
+      {% include "management/partials/riskzone_panel.html" %}
+    </div>
   </div>
 </div>
+
+<!-- Offcanvas: projects exposed in the selected zone -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="rzOffcanvas" aria-labelledby="rzOffcanvasLabel">
+  <div class="offcanvas-header border-bottom">
+    <div>
+      <h5 class="offcanvas-title mb-0" id="rzOffcanvasLabel">…</h5>
+      <small class="text-muted" id="rzOffcanvasSub"></small>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
+  </div>
+  <div class="offcanvas-body" id="rzOffcanvasBody"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(function () {
+  const esc = s => String(s ?? '').replace(/[&<>"']/g,
+      c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const RISK_COLORS = { FLOOD: '#2563eb', LANDSLIDE: '#b45309', COASTAL: '#0891b2',
+                        FOREST_FIRE: '#dc2626', DROUGHT: '#ca8a04' };
+
+  const map = L.map('rzMap', { zoomSnap: 0.25 }).setView([-8.8, 125.9], 8);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18, attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  const layersById = {};
+  let geoLayer = null, activeId = null;
+
+  const styleBase = f => ({
+    color: RISK_COLORS[f.properties.risk_type] || '#666',
+    weight: f.properties.risk_level === 'HIGH' ? 2 : 1,
+    fillColor: RISK_COLORS[f.properties.risk_type] || '#666',
+    fillOpacity: f.properties.risk_level === 'HIGH' ? 0.35 : 0.18,
+  });
+  const styleHover = { weight: 3, fillOpacity: 0.5 };
+  const styleActive = { weight: 3.5, color: '#0f172a', fillOpacity: 0.5 };
+
+  function matchesFilters(f) {
+    const form = document.getElementById('rz-filters');
+    const type = form.querySelector('[name=type]').value;
+    const level = form.querySelector('[name=level]').value;
+    const q = form.querySelector('[name=q]').value.trim().toLowerCase();
+    if (type && f.properties.risk_type !== type) return false;
+    if (level && f.properties.risk_level !== level) return false;
+    if (q && !f.properties.name.toLowerCase().includes(q)) return false;
+    return true;
+  }
+
+  function applyMapFilter() {
+    if (!geoLayer) return;
+    geoLayer.eachLayer(layer => {
+      const visible = matchesFilters(layer.feature);
+      const el = layer.getElement ? layer.getElement() : null;
+      layer.setStyle(visible ? styleBase(layer.feature) : { opacity: 0, fillOpacity: 0 });
+      if (layer.getTooltip()) visible ? layer.openTooltip : null;
+      layer.options.interactive = visible;
+    });
+  }
+
+  fetch('/api/risk-zones/map/', {credentials: 'same-origin'})
+    .then(r => r.json())
+    .then(data => {
+      geoLayer = L.geoJSON(data, {
+        style: styleBase,
+        onEachFeature: (f, layer) => {
+          layersById[f.id] = layer;
+          layer.bindTooltip(
+            `<strong>${esc(f.properties.name)}</strong><br>` +
+            `${f.properties.risk_type} · ${f.properties.risk_level}`,
+            { sticky: true });
+          layer.on('mouseover', () => { if (f.id !== activeId) layer.setStyle(styleHover); highlightRow(f.id, true); });
+          layer.on('mouseout', () => { if (f.id !== activeId) layer.setStyle(styleBase(f)); highlightRow(f.id, false); });
+          layer.on('click', () => select(f.id, f.properties.name));
+        },
+      }).addTo(map);
+      map.fitBounds(geoLayer.getBounds(), { padding: [12, 12] });
+      applyMapFilter();
+    });
+
+  /* ---------- list sync via delegation (survives HTMX swaps) ---------- */
+  const panel = document.getElementById('rz-panel');
+  function rowOf(e) { return e.target.closest('.rz-row'); }
+  function highlightRow(id, on) {
+    const row = panel.querySelector(`.rz-row[data-id="${id}"]`);
+    if (row && !row.classList.contains('active'))
+      row.style.background = on ? 'rgba(220,38,38,.06)' : '';
+  }
+  panel.addEventListener('click', e => {
+    const row = rowOf(e);
+    if (row) select(+row.dataset.id, row.dataset.name);
+  });
+  panel.addEventListener('mouseover', e => {
+    const row = rowOf(e);
+    if (row && layersById[+row.dataset.id] && +row.dataset.id !== activeId)
+      layersById[+row.dataset.id].setStyle(styleHover);
+  });
+  panel.addEventListener('mouseout', e => {
+    const row = rowOf(e);
+    if (row && layersById[+row.dataset.id] && +row.dataset.id !== activeId) {
+      const l = layersById[+row.dataset.id];
+      l.setStyle(styleBase(l.feature));
+    }
+  });
+  document.body.addEventListener('htmx:afterSwap', e => {
+    if (e.target.id === 'rz-panel') applyMapFilter();
+  });
+
+  /* ---------- offcanvas drill-down ---------- */
+  const offcanvas = new bootstrap.Offcanvas(document.getElementById('rzOffcanvas'));
+  const ocBody = document.getElementById('rzOffcanvasBody');
+  const ocTitle = document.getElementById('rzOffcanvasLabel');
+  const ocSub = document.getElementById('rzOffcanvasSub');
+  const STATUS_BADGE = { 'Active': 'text-bg-success', 'Planned': 'text-bg-info',
+                         'On Hold': 'text-bg-warning', 'Completed': 'text-bg-secondary' };
+
+  async function select(id, name) {
+    if (activeId && layersById[activeId]) layersById[activeId].setStyle(styleBase(layersById[activeId].feature));
+    activeId = id;
+    const layer = layersById[id];
+    if (layer) { layer.setStyle(styleActive); map.fitBounds(layer.getBounds(), { padding: [40, 40] }); }
+    panel.querySelectorAll('.rz-row').forEach(r => { r.classList.toggle('active', +r.dataset.id === id); r.style.background = ''; });
+
+    ocTitle.textContent = name;
+    ocSub.textContent = '';
+    ocBody.innerHTML = `<div class="text-center text-muted py-5">
+        <div class="spinner-border spinner-border-sm me-2"></div>{% trans "Loading…" %}</div>`;
+    offcanvas.show();
+    try {
+      const r = await fetch(`/manage/risk-zones/${id}/projects/`, {credentials: 'same-origin'});
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+      ocSub.textContent = `${d.zone.type} · ${d.zone.level} · ${d.projects.length} {% trans "projects exposed" %}`;
+      if (!d.projects.length) {
+        ocBody.innerHTML = `<div class="empty-state"><i class="bi bi-shield-check"></i>
+          <div class="fw-medium">{% trans "No projects inside this zone" %}</div></div>`;
+        return;
+      }
+      ocBody.innerHTML = `<ul class="list-group list-group-flush">` +
+        d.projects.map(p => `
+          <li class="list-group-item px-0">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <a class="fw-medium text-decoration-none" href="/manage/projects/${p.id}/">${esc(p.title)}</a>
+                <div class="small text-muted">${esc(p.municipality)} · ${p.progress}%</div>
+              </div>
+              <span class="badge ${STATUS_BADGE[p.status] || 'text-bg-secondary'}">${esc(p.status)}</span>
+            </div>
+          </li>`).join('') + `</ul>`;
+    } catch (e) {
+      ocBody.innerHTML = '<div class="alert alert-danger">{% trans "Could not load data." %}</div>';
+    }
+  }
+})();
+</script>
 {% endblock %}
