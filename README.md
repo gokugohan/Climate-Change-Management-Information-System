@@ -95,6 +95,15 @@ python manage.py runserver
 | GET | `/api/budgets/summary/` | Budget totals by funding source |
 | POST | `/api/auth-token/` | Obtain an auth token |
 
+## Tests
+
+```bash
+docker compose run --rm web python manage.py test apps
+```
+
+Covers business rules (tracking status, GCF fiscal-year window, spatial
+rules), the RBAC matrix, HTMX flows, report exports and audit capture.
+
 ## RBAC roles
 `ADMIN` (full), `OFFICER` (write projects), `VIEWER` (read-only),
 `AUDITOR` (read-only; export reserved for a later milestone).
