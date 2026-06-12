@@ -1,6 +1,9 @@
+import base64
 import json
+import mimetypes
 
 from django.contrib.gis.geos import Point
+from django.core.files.base import ContentFile
 from django.contrib.gis.measure import D
 from django.db.models import Count, Exists, OuterRef, Sum
 from django.shortcuts import get_object_or_404
@@ -219,22 +222,26 @@ class MunicipalityRiskSummaryView(APIView):
             }
         )
 
-import base64
-import uuid
-from django.core.files.base import ContentFile
-
 class MyProjectsView(APIView):
     """GET /api/my-projects/ — lightweight project list for offline caching.
-    Returns only projects created by the authenticated user."""
+
+    Users who can write project data (ADMIN/OFFICER) get the full portfolio,
+    since field officers report on projects they did not create; everyone
+    else only sees their own projects.
+    """
     permission_classes = [RoleBasedAccess]
 
     def get(self, request):
         from .serializers import MyProjectSerializer
-        qs = Project.objects.filter(
-            created_by=request.user
-        ).select_related("municipality").prefetch_related("updates")
-        data = MyProjectSerializer(qs, many=True).data
+        qs = Project.objects.select_related("municipality").prefetch_related("updates")
+        if not getattr(request.user, "can_write_projects", False):
+            qs = qs.filter(created_by=request.user)
+        qs = qs.order_by("status", "title")
+        # Field tracking targets ongoing work: hide fully executed projects.
+        active = [p for p in qs if (p.current_progress or 0) < 100]
+        data = MyProjectSerializer(active, many=True).data
         return Response(data)
+
 
 class OfflineSyncView(APIView):
     """POST /api/sync/updates/ — batch-sync offline-queued progress updates.
@@ -257,22 +264,32 @@ class OfflineSyncView(APIView):
             if existing:
                 synced.append({"client_id": str(cid), "server_id": existing.id, "status": "already_synced"})
                 continue
-            # Create the update
+            # Optional photo attachment (queued offline as base64)
             attachment = None
             b64 = ser.validated_data.get("attachment_base64")
             if b64:
                 try:
+                    # Accept both raw base64 and data: URLs
+                    mime = ""
+                    if b64.startswith("data:"):
+                        header, _, b64 = b64.partition(",")
+                        mime = header.split(";")[0][5:]
                     file_data = base64.b64decode(b64)
-                    attachment = ContentFile(file_data, name=f"{cid}.jpg")
+                    name = ser.validated_data.get("attachment_name") or ""
+                    if not name:
+                        ext = mimetypes.guess_extension(mime) or ".jpg"
+                        name = f"{cid}{ext}"
+                    attachment = ContentFile(file_data, name=name)
                 except Exception:
-                    pass
+                    errors.append({"client_id": str(cid), "errors": {"attachment_base64": ["Could not decode attachment."]}})
+                    continue
+            # Optional field GPS position
+            location = None
+            lat = ser.validated_data.get("latitude")
+            lng = ser.validated_data.get("longitude")
+            if lat is not None and lng is not None:
+                location = Point(lng, lat, srid=4326)
             pu = ProjectUpdate.objects.create(
                 project=ser.validated_data["project"],
                 progress_percent=ser.validated_data["progress_percent"],
-                notes=ser.validated_data.get("notes", ""),
-                update_date=ser.validated_data["update_date"],
-                attachment=attachment,
-                client_id=cid,
-            )
-            synced.append({"client_id": str(cid), "server_id": pu.id, "status": "created"})
-        return Response({"synced": synced, "errors": errors})
+  

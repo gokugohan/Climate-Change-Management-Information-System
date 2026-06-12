@@ -1,0 +1,566 @@
+{% extends "management/base.html" %}
+{% load i18n static %}
+
+{% block title %}{% trans "Field Tracker" %} · {{ system_settings.app_name }}{% endblock %}
+
+{% block extra_head %}
+  <link rel="manifest" href="{% static 'manifest.json' %}">
+  <meta name="theme-color" content="#3b82f6">
+  <style>
+    .ft-chip-icon { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+    .ft-online  { background: rgba(22,163,74,.12);  color: #16a34a; }
+    .ft-offline { background: rgba(220,38,38,.12);  color: #dc2626; }
+    .ft-pending { background: rgba(245,158,11,.12); color: #b45309; }
+    .ft-synced  { background: rgba(59,130,246,.12); color: #2563eb; }
+    .ft-gps-box { font-variant-numeric: tabular-nums; }
+    [data-theme="dark"] .ft-online  { background: rgba(22,163,74,.22); }
+    [data-theme="dark"] .ft-offline { background: rgba(220,38,38,.22); }
+    [data-theme="dark"] .ft-pending { background: rgba(245,158,11,.22); }
+    [data-theme="dark"] .ft-synced  { background: rgba(59,130,246,.22); }
+
+    /* Div-based project list: table look on desktop, stacked on mobile */
+    .ft-thead { gap: 1rem; padding: .5rem .75rem; font-size: .72rem; font-weight: 600;
+                text-transform: uppercase; letter-spacing: .04em; color: var(--bs-secondary-color, #64748b);
+                border-bottom: 1px solid rgba(100,116,139,.18); }
+    .ft-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem;
+              padding: .65rem .75rem; border-bottom: 1px solid rgba(100,116,139,.12);
+              border-radius: .5rem; transition: background .15s ease; }
+    .ft-row:hover { background: rgba(100,116,139,.07); }
+    [data-theme="dark"] .ft-row:hover { background: rgba(255,255,255,.05); }
+    .ft-col-main { flex: 1 1 220px; min-width: 0; }
+    .ft-col-progress { display: flex; align-items: center; gap: .5rem; flex: 0 0 150px; }
+    .ft-col-action { flex: 0 0 auto; margin-left: auto; }
+    @media (max-width: 575.98px) {
+      .ft-col-main { flex-basis: 100%; }
+      .ft-col-progress { flex: 1 1 auto; }
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+{% trans "Field Tracker" as ft_title %}
+{% include "management/_page_header.html" with page_title=ft_title %}
+
+<p class="text-muted mb-3">
+  {% trans "Record project progress in the field — even without a connection. Updates are stored on this device and synced when you are back online." %}
+</p>
+
+<!-- Status chips -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="card kpi-chip h-100"><div class="card-body d-flex align-items-center gap-3 py-3">
+      <div class="ft-chip-icon ft-online" id="connIcon"><i class="bi bi-wifi"></i></div>
+      <div>
+        <div class="text-muted small">{% trans "Connection" %}</div>
+        <div class="fw-semibold" id="connLabel">…</div>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card kpi-chip h-100"><div class="card-body d-flex align-items-center gap-3 py-3">
+      <div class="ft-chip-icon ft-pending"><i class="bi bi-hourglass-split"></i></div>
+      <div>
+        <div class="text-muted small">{% trans "Pending updates" %}</div>
+        <div class="fw-semibold" id="pendingCount">0</div>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card kpi-chip h-100"><div class="card-body d-flex align-items-center gap-3 py-3">
+      <div class="ft-chip-icon ft-synced"><i class="bi bi-cloud-check"></i></div>
+      <div>
+        <div class="text-muted small">{% trans "Last sync" %}</div>
+        <div class="fw-semibold" id="lastSync">—</div>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card kpi-chip h-100"><div class="card-body d-flex align-items-center justify-content-center gap-2 py-3">
+      <button class="btn btn-primary rounded-3 px-4" id="syncBtn">
+        <i class="bi bi-arrow-repeat me-1"></i>{% trans "Sync now" %}
+      </button>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- My projects -->
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h5 class="card-title mb-0">{% trans "My Projects" %}</h5>
+          <button class="btn btn-outline-secondary btn-sm rounded-3" id="refreshBtn">
+            <i class="bi bi-arrow-clockwise me-1"></i>{% trans "Refresh" %}
+          </button>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-sm-7">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span>
+              <input type="search" class="form-control" id="projSearch"
+                     placeholder="{% trans 'Search projects or municipality…' %}">
+            </div>
+          </div>
+          <div class="col-sm-5">
+            <select class="form-select form-select-sm" id="projStatus">
+              <option value="">{% trans "All statuses" %}</option>
+              <option value="ACTIVE">{% trans "Active" %}</option>
+              <option value="PLANNED">{% trans "Planned" %}</option>
+              <option value="ON_HOLD">{% trans "On Hold" %}</option>
+            </select>
+          </div>
+        </div>
+        <div id="projectList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pending queue -->
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-body">
+        <h5 class="card-title mb-3">{% trans "Pending Updates" %}</h5>
+        <div id="queueList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Update form (offcanvas) -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="updateOffcanvas" style="width: min(420px, 100vw);">
+  <div class="offcanvas-header">
+    <h5 class="offcanvas-title">{% trans "New Progress Update" %}</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body">
+    <form id="updateForm">
+      <input type="hidden" id="fProject">
+      <div class="mb-3">
+        <label class="form-label fw-semibold" id="fProjectTitle"></label>
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-semibold" for="fProgress">
+          {% trans "Progress" %} — <span id="fProgressVal">0</span>%
+        </label>
+        <input type="range" class="form-range" id="fProgress" min="0" max="100" step="5" value="0">
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold" for="fDate">{% trans "Update date" %}</label>
+        <input type="date" class="form-control" id="fDate" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold" for="fNotes">{% trans "Notes" %}</label>
+        <textarea class="form-control" id="fNotes" rows="3" placeholder="{% trans 'Field observations…' %}"></textarea>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold d-block">{% trans "GPS position" %}</label>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-outline-secondary rounded-3" id="gpsBtn">
+            <i class="bi bi-crosshair me-1"></i>{% trans "Capture GPS" %}
+          </button>
+          <span class="text-muted small ft-gps-box" id="gpsLabel">{% trans "Not captured" %}</span>
+        </div>
+        <input type="hidden" id="fLat"><input type="hidden" id="fLng">
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-semibold" for="fPhoto">{% trans "Photo" %}</label>
+        <input type="file" class="form-control" id="fPhoto" accept="image/*" capture="environment">
+        <div class="form-text">{% trans "Optional. Stored on this device until synced." %}</div>
+      </div>
+      <button type="submit" class="btn btn-primary rounded-3 px-4 w-100">
+        <i class="bi bi-save me-1"></i>{% trans "Save on device" %}
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+(() => {
+  'use strict';
+
+  /* ----------------------------------------------------------------- *
+   *  Constants / i18n
+   * ----------------------------------------------------------------- */
+  const API_PROJECTS = '/api/my-projects/';
+  const API_SYNC = '/api/sync/updates/';
+  const CSRF = '{{ csrf_token }}';
+  const CAN_WRITE = {{ user.can_write_projects|yesno:"true,false" }};
+  const T = {
+    online: '{% trans "Online" %}',
+    offline: '{% trans "Offline" %}',
+    noProjects: '{% trans "No projects available. Refresh while online to load your projects." %}',
+    noMatches: '{% trans "No projects match your search." %}',
+    noQueue: '{% trans "Nothing waiting to sync." %}',
+    addUpdate: '{% trans "Add update" %}',
+    queued: '{% trans "Queued" %}',
+    syncError: '{% trans "Sync error" %}',
+    synced: '{% trans "Synced" %}',
+    capturing: '{% trans "Capturing…" %}',
+    gpsFailed: '{% trans "GPS unavailable" %}',
+    notCaptured: '{% trans "Not captured" %}',
+    confirmDiscard: '{% trans "Discard this queued update?" %}',
+    syncedOk: '{% trans "update(s) synced." %}',
+    syncFailedMsg: '{% trans "Could not reach the server. Updates remain safely on this device." %}',
+    photo: '{% trans "photo" %}',
+    gps: '{% trans "GPS" %}',
+  };
+
+  /* ----------------------------------------------------------------- *
+   *  IndexedDB (stores: projects, queue)
+   * ----------------------------------------------------------------- */
+  const DB_NAME = 'ccmis-field';
+  let _db = null;
+  function db() {
+    if (_db) return Promise.resolve(_db);
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const d = req.result;
+        if (!d.objectStoreNames.contains('projects')) d.createObjectStore('projects', { keyPath: 'id' });
+        if (!d.objectStoreNames.contains('queue')) d.createObjectStore('queue', { keyPath: 'client_id' });
+        if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'key' });
+      };
+      req.onsuccess = () => { _db = req.result; resolve(_db); };
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function idbAll(store) {
+    const d = await db();
+    return new Promise((res, rej) => {
+      const r = d.transaction(store).objectStore(store).getAll();
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+  }
+  async function idbPut(store, value) {
+    const d = await db();
+    return new Promise((res, rej) => {
+      const tx = d.transaction(store, 'readwrite');
+      tx.objectStore(store).put(value);
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+    });
+  }
+  async function idbDelete(store, key) {
+    const d = await db();
+    return new Promise((res, rej) => {
+      const tx = d.transaction(store, 'readwrite');
+      tx.objectStore(store).delete(key);
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+    });
+  }
+  async function idbClear(store) {
+    const d = await db();
+    return new Promise((res, rej) => {
+      const tx = d.transaction(store, 'readwrite');
+      tx.objectStore(store).clear();
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+    });
+  }
+
+  /* ----------------------------------------------------------------- *
+   *  Connection status
+   * ----------------------------------------------------------------- */
+  function renderConnection() {
+    const on = navigator.onLine;
+    const icon = document.getElementById('connIcon');
+    icon.className = 'ft-chip-icon ' + (on ? 'ft-online' : 'ft-offline');
+    icon.innerHTML = on ? '<i class="bi bi-wifi"></i>' : '<i class="bi bi-wifi-off"></i>';
+    document.getElementById('connLabel').textContent = on ? T.online : T.offline;
+    document.getElementById('syncBtn').disabled = !on;
+  }
+
+  /* ----------------------------------------------------------------- *
+   *  Projects
+   * ----------------------------------------------------------------- */
+  const STATUS_BADGE = { ACTIVE: 'success', PLANNED: 'info', ON_HOLD: 'warning', COMPLETED: 'secondary' };
+
+  async function refreshProjects() {
+    try {
+      const r = await fetch(API_PROJECTS, { headers: { 'Accept': 'application/json' } });
+      if (!r.ok) throw new Error(r.status);
+      const data = await r.json();
+      await idbClear('projects');
+      for (const p of data) await idbPut('projects', p);
+    } catch (e) { /* offline → fall back to cached copy */ }
+    renderProjects();
+  }
+
+  async function renderProjects() {
+    let projects = await idbAll('projects');
+    const el = document.getElementById('projectList');
+    if (!projects.length) {
+      el.innerHTML = `<div class="empty-state text-center py-5">
+        <i class="bi bi-folder2-open fs-1 text-muted d-block mb-2"></i>
+        <p class="text-muted mb-0">${T.noProjects}</p></div>`;
+      return;
+    }
+    // Client-side search + status filter (must work offline).
+    const q = document.getElementById('projSearch').value.trim().toLowerCase();
+    const st = document.getElementById('projStatus').value;
+    if (q) projects = projects.filter(p =>
+      (p.title || '').toLowerCase().includes(q) ||
+      (p.municipality_name || '').toLowerCase().includes(q));
+    if (st) projects = projects.filter(p => p.status === st);
+    if (!projects.length) {
+      el.innerHTML = `<div class="empty-state text-center py-5">
+        <i class="bi bi-search fs-1 text-muted d-block mb-2"></i>
+        <p class="text-muted mb-0">${T.noMatches}</p></div>`;
+      return;
+    }
+    el.innerHTML = `
+      <div class="ft-thead d-none d-md-flex">
+        <div class="ft-col-main">{% trans "Project" %}</div>
+        <div class="ft-col-progress">{% trans "Progress" %}</div>
+        <div class="ft-col-action"></div>
+      </div>
+      ${projects.map(p => `
+        <div class="ft-row">
+          <div class="ft-col-main">
+            <div class="fw-semibold">${esc(p.title)}</div>
+            <div class="small text-muted">
+              ${esc(p.municipality_name || '')}
+              <span class="badge text-bg-${STATUS_BADGE[p.status] || 'secondary'} ms-1">${esc(p.status)}</span>
+            </div>
+          </div>
+          <div class="ft-col-progress">
+            <div class="progress flex-grow-1" style="height:6px"><div class="progress-bar" style="width:${p.current_progress || 0}%"></div></div>
+            <span class="small text-muted">${p.current_progress || 0}%</span>
+          </div>
+          <div class="ft-col-action">
+            ${CAN_WRITE ? `<button class="btn btn-sm btn-outline-secondary rounded-3" data-add="${p.id}">
+              <i class="bi bi-plus-lg"></i> ${T.addUpdate}</button>` : ''}
+          </div>
+        </div>`).join('')}`;
+    el.querySelectorAll('[data-add]').forEach(btn =>
+      btn.addEventListener('click', () => openForm(projects.find(p => p.id == btn.dataset.add))));
+  }
+
+  /* ----------------------------------------------------------------- *
+   *  Update form
+   * ----------------------------------------------------------------- */
+  let offcanvas;
+  function openForm(project) {
+    document.getElementById('fProject').value = project.id;
+    document.getElementById('fProjectTitle').textContent = project.title;
+    document.getElementById('fProgress').value = project.current_progress || 0;
+    document.getElementById('fProgressVal').textContent = project.current_progress || 0;
+    document.getElementById('fDate').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('fNotes').value = '';
+    document.getElementById('fLat').value = '';
+    document.getElementById('fLng').value = '';
+    document.getElementById('gpsLabel').textContent = T.notCaptured;
+    document.getElementById('fPhoto').value = '';
+    offcanvas = bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('updateOffcanvas'));
+    offcanvas.show();
+  }
+
+  document.getElementById('fProgress').addEventListener('input', e => {
+    document.getElementById('fProgressVal').textContent = e.target.value;
+  });
+
+  document.getElementById('gpsBtn').addEventListener('click', () => {
+    const label = document.getElementById('gpsLabel');
+    label.textContent = T.capturing;
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        document.getElementById('fLat').value = pos.coords.latitude.toFixed(6);
+        document.getElementById('fLng').value = pos.coords.longitude.toFixed(6);
+        label.textContent = pos.coords.latitude.toFixed(5) + ', ' + pos.coords.longitude.toFixed(5);
+      },
+      () => { label.textContent = T.gpsFailed; },
+      { enableHighAccuracy: true, timeout: 15000 }
+    );
+  });
+
+  document.getElementById('updateForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const photoInput = document.getElementById('fPhoto');
+    const photo = photoInput.files[0] || null;
+    const item = {
+      client_id: crypto.randomUUID(),
+      project: Number(document.getElementById('fProject').value),
+      project_title: document.getElementById('fProjectTitle').textContent,
+      progress_percent: Number(document.getElementById('fProgress').value),
+      notes: document.getElementById('fNotes').value,
+      update_date: document.getElementById('fDate').value,
+      latitude: document.getElementById('fLat').value ? Number(document.getElementById('fLat').value) : null,
+      longitude: document.getElementById('fLng').value ? Number(document.getElementById('fLng').value) : null,
+      photo: photo,                       // Blob, converted to base64 at sync time
+      photo_name: photo ? photo.name : '',
+      created_at: Date.now(),
+      error: '',
+    };
+    await idbPut('queue', item);
+    offcanvas.hide();
+    await renderQueue();
+    if (navigator.onLine) syncNow();      // sync immediately when online
+  });
+
+  /* ----------------------------------------------------------------- *
+   *  Queue
+   * ----------------------------------------------------------------- */
+  async function renderQueue() {
+    const queue = (await idbAll('queue')).sort((a, b) => b.created_at - a.created_at);
+    document.getElementById('pendingCount').textContent = queue.length;
+    const el = document.getElementById('queueList');
+    if (!queue.length) {
+      el.innerHTML = `<div class="empty-state text-center py-5">
+        <i class="bi bi-cloud-check fs-1 text-muted d-block mb-2"></i>
+        <p class="text-muted mb-0">${T.noQueue}</p></div>`;
+      return;
+    }
+    el.innerHTML = queue.map(q => `
+      <div class="d-flex align-items-start gap-3 py-2 border-bottom">
+        <div class="ft-chip-icon ${q.error ? 'ft-offline' : 'ft-pending'}">
+          <i class="bi ${q.error ? 'bi-exclamation-triangle' : 'bi-hourglass-split'}"></i>
+        </div>
+        <div class="flex-grow-1">
+          <div class="fw-semibold small">${esc(q.project_title)}</div>
+          <div class="small text-muted">
+            ${q.progress_percent}% · ${esc(q.update_date)}
+            ${q.latitude != null ? ` · <i class="bi bi-geo-alt"></i> ${T.gps}` : ''}
+            ${q.photo ? ` · <i class="bi bi-camera"></i> ${T.photo}` : ''}
+          </div>
+          ${q.error ? `<div class="small text-danger">${esc(q.error)}</div>` : ''}
+        </div>
+        <button class="btn btn-sm btn-outline-secondary rounded-3" data-del="${q.client_id}" title="{% trans 'Discard' %}">
+          <i class="bi bi-trash"></i>
+        </button>
+      </div>`).join('');
+    el.querySelectorAll('[data-del]').forEach(btn =>
+      btn.addEventListener('click', async () => {
+        if (confirm(T.confirmDiscard)) { await idbDelete('queue', btn.dataset.del); renderQueue(); }
+      }));
+  }
+
+  /* ----------------------------------------------------------------- *
+   *  Sync
+   * ----------------------------------------------------------------- */
+  function blobToDataURL(blob) {
+    return new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result); fr.onerror = rej;
+      fr.readAsDataURL(blob);
+    });
+  }
+
+  let syncing = false;
+  async function syncNow() {
+    if (syncing || !navigator.onLine) return;
+    const queue = await idbAll('queue');
+    if (!queue.length) return;
+    syncing = true;
+    const btn = document.getElementById('syncBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>{% trans "Syncing…" %}';
+    try {
+      const payload = [];
+      for (const q of queue) {
+        payload.push({
+          client_id: q.client_id,
+          project: q.project,
+          progress_percent: q.progress_percent,
+          notes: q.notes,
+          update_date: q.update_date,
+          latitude: q.latitude,
+          longitude: q.longitude,
+          attachment_base64: q.photo ? await blobToDataURL(q.photo) : '',
+          attachment_name: q.photo_name || '',
+        });
+      }
+      const r = await fetch(API_SYNC, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify(payload),
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const result = await r.json();
+      for (const s of (result.synced || [])) await idbDelete('queue', s.client_id);
+      for (const err of (result.errors || [])) {
+        const q = queue.find(x => x.client_id === err.client_id);
+        if (q) { q.error = JSON.stringify(err.errors); await idbPut('queue', q); }
+      }
+      await idbPut('meta', { key: 'lastSync', value: Date.now() });
+      if ((result.synced || []).length) toast(`${result.synced.length} ${T.syncedOk}`, 'success');
+      refreshProjects();
+    } catch (e) {
+      toast(T.syncFailedMsg, 'warning');
+    } finally {
+      syncing = false;
+      btn.disabled = !navigator.onLine;
+      btn.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i>{% trans "Sync now" %}';
+      renderQueue();
+      renderLastSync();
+    }
+  }
+
+  async function renderLastSync() {
+    const d = await db();
+    const r = d.transaction('meta').objectStore('meta').get('lastSync');
+    r.onsuccess = () => {
+      if (r.result) document.getElementById('lastSync').textContent =
+        new Date(r.result.value).toLocaleString();
+    };
+  }
+
+  /* ----------------------------------------------------------------- *
+   *  Helpers
+   * ----------------------------------------------------------------- */
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function toast(msg, kind) {
+    const wrap = document.createElement('div');
+    wrap.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+    wrap.style.zIndex = 1070;
+    wrap.innerHTML = `<div class="toast align-items-center text-bg-${kind} border-0 shadow-lg">
+      <div class="d-flex"><div class="toast-body">${esc(msg)}</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div></div>`;
+    document.body.appendChild(wrap);
+    const t = new bootstrap.Toast(wrap.firstElementChild, { delay: 5000 });
+    wrap.firstElementChild.addEventListener('hidden.bs.toast', () => wrap.remove());
+    t.show();
+  }
+
+  /* ----------------------------------------------------------------- *
+   *  Service worker — auto-updating, scoped to this page only
+   * ----------------------------------------------------------------- */
+  if ('serviceWorker' in navigator) {
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // A new version activated (skipWaiting + clients.claim): reload once
+      // so the page runs the latest code. Skipped on first install.
+      if (hadController && !reloaded) { reloaded = true; location.reload(); }
+    });
+    navigator.serviceWorker
+      .register('{% url "management:field-tracker-sw" %}', {
+        scope: '{% url "management:field-tracker" %}',
+        updateViaCache: 'none',          // never reuse an HTTP-cached worker
+      })
+      .then(reg => reg.update())         // explicit update check every load
+      .catch(() => { /* SW unsupported/blocked — page still works online */ });
+  }
+
+  /* ----------------------------------------------------------------- *
+   *  Init
+   * ----------------------------------------------------------------- */
+  window.addEventListener('online', () => { renderConnection(); syncNow(); });
+  window.addEventListener('offline', renderConnection);
+  document.getElementById('syncBtn').addEventListener('click', syncNow);
+  document.getElementById('refreshBtn').addEventListener('click', refreshProjects);
+  document.getElementById('projSearch').addEventListener('input', renderProjects);
+  document.getElementById('projStatus').addEventListener('change', renderProjects);
+
+  renderConnection();
+  renderQueue();
+  renderLastSync();
+  refreshProjects();
+})();
+</script>
+{% endblock %}

@@ -34,57 +34,51 @@
 </div>
 
 <div class="card">
-  <div class="table-responsive">
-    <table class="table align-middle table-hover mb-0">
-      <thead class="table-light"><tr>
-        <th class="text-uppercase text-muted" style="font-size: .75rem; letter-spacing: .05em; font-weight: 600;">{% trans "Project" %}</th>
-        <th class="text-uppercase text-muted" style="font-size: .75rem; letter-spacing: .05em; font-weight: 600;">{% trans "Municipality" %}</th>
-        <th class="text-uppercase text-muted" style="font-size: .75rem; letter-spacing: .05em; font-weight: 600;">{% trans "Status" %}</th>
-        <th class="text-uppercase text-muted text-end" style="font-size: .75rem; letter-spacing: .05em; font-weight: 600;">{% trans "Budget (USD)" %}</th>
-        <th class="text-uppercase text-muted" style="font-size: .75rem; letter-spacing: .05em; font-weight: 600; min-width: 140px;">{% trans "Progress" %}</th>
-        <th class="text-uppercase text-muted" style="font-size: .75rem; letter-spacing: .05em; font-weight: 600;">{% trans "Tracking" %} {% include "management/_tracking_legend.html" %}</th>
-        <th></th>
-      </tr></thead>
-      <tbody>
-        {% for p in projects %}
-        <tr>
-          <td>
-            <a class="fw-medium text-decoration-none" href="{% url 'management:project-detail' p.pk %}">{{ p.title|truncatechars:48 }}</a>
-          </td>
-          <td>{{ p.municipality.name }}</td>
-          <td>
-            {% if p.status == 'ACTIVE' %}<span class="badge text-bg-success">{{ p.get_status_display }}</span>
-            {% elif p.status == 'PLANNED' %}<span class="badge text-bg-info">{{ p.get_status_display }}</span>
-            {% elif p.status == 'ON_HOLD' %}<span class="badge text-bg-warning">{{ p.get_status_display }}</span>
-            {% else %}<span class="badge text-bg-secondary">{{ p.get_status_display }}</span>{% endif %}
-          </td>
-          <td class="text-end">${{ p.budget_total|floatformat:0|intcomma }}</td>
-          <td>
-            <div class="d-flex align-items-center gap-2">
-              <div class="progress progress-thin flex-grow-1 bg-light rounded-pill">
-                <div class="progress-bar rounded-pill" style="width: {{ p.current_progress }}%; background: linear-gradient(90deg, var(--accent-color, #10b981), #0ea5e9);"></div>
-              </div>
-              <small class="text-muted fw-medium" style="font-size: .8rem;">{{ p.current_progress }}%</small>
-            </div>
-          </td>
-          <td>{% include "management/_tracking_badge.html" with status=p.tracking_status %}</td>
-          <td class="text-end">
-            {% if user.can_write_projects %}
-              <a class="btn btn-sm text-secondary px-2 border-0 rounded-circle" style="background: transparent;" onmouseover="this.style.background='var(--bs-gray-200)'" onmouseout="this.style.background='transparent'" href="{% url 'management:project-update' p.pk %}"><i class="bi bi-pencil"></i></a>
-            {% endif %}
-          </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="7">
-          <div class="empty-state">
-            <i class="bi bi-search"></i>
-            <div class="fw-medium">{% trans "No projects found" %}</div>
-            <small>{% trans "Try adjusting the search or filters." %}</small>
+  <div class="card-body p-0 rlist" style="--rlist-cols: minmax(150px, 1.6fr) minmax(90px, 1fr) minmax(84px, .8fr) minmax(90px, .9fr) minmax(110px, 1.1fr) minmax(80px, .8fr) 36px;">
+    <div class="rlist-head">
+      <div>{% trans "Project" %}</div>
+      <div>{% trans "Municipality" %}</div>
+      <div>{% trans "Status" %}</div>
+      <div class="text-end">{% trans "Budget (USD)" %}</div>
+      <div>{% trans "Progress" %}</div>
+      <div>{% trans "Tracking" %} {% include "management/_tracking_legend.html" %}</div>
+      <div></div>
+    </div>
+    {% for p in projects %}
+    <div class="rlist-row">
+      <div class="rl-primary">
+        <a class="fw-medium text-decoration-none" href="{% url 'management:project-detail' p.pk %}">{{ p.title|truncatechars:48 }}</a>
+      </div>
+      <div class="small">{{ p.municipality.name }}</div>
+      <div>
+        {% if p.status == 'ACTIVE' %}<span class="badge text-bg-success">{{ p.get_status_display }}</span>
+        {% elif p.status == 'PLANNED' %}<span class="badge text-bg-info">{{ p.get_status_display }}</span>
+        {% elif p.status == 'ON_HOLD' %}<span class="badge text-bg-warning">{{ p.get_status_display }}</span>
+        {% else %}<span class="badge text-bg-secondary">{{ p.get_status_display }}</span>{% endif %}
+      </div>
+      <div class="text-md-end small fw-medium">${{ p.budget_total|floatformat:0|intcomma }}</div>
+      <div class="rl-grow">
+        <div class="d-flex align-items-center gap-2">
+          <div class="progress progress-thin flex-grow-1 bg-light rounded-pill">
+            <div class="progress-bar rounded-pill" style="width: {{ p.current_progress }}%; background: linear-gradient(90deg, var(--accent-color, #10b981), #0ea5e9);"></div>
           </div>
-        </td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+          <small class="text-muted fw-medium" style="font-size: .8rem;">{{ p.current_progress }}%</small>
+        </div>
+      </div>
+      <div>{% include "management/_tracking_badge.html" with status=p.tracking_status %}</div>
+      <div class="text-end">
+        {% if user.can_write_projects %}
+          <a class="btn btn-sm text-secondary px-2 border-0 rounded-circle" style="background: transparent;" onmouseover="this.style.background='var(--bs-gray-200)'" onmouseout="this.style.background='transparent'" href="{% url 'management:project-update' p.pk %}"><i class="bi bi-pencil"></i></a>
+        {% endif %}
+      </div>
+    </div>
+    {% empty %}
+    <div class="empty-state">
+      <i class="bi bi-search"></i>
+      <div class="fw-medium">{% trans "No projects found" %}</div>
+      <small>{% trans "Try adjusting the search or filters." %}</small>
+    </div>
+    {% endfor %}
   </div>
 </div>
 

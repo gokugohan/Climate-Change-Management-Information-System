@@ -1,7 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
-from . import views, views_dashboards, views_reports
+from . import views, views_dashboards, views_field, views_reports
 
 app_name = "management"
 
@@ -15,6 +15,10 @@ urlpatterns = [
         RedirectView.as_view(pattern_name="management:home", permanent=True),
     ),
     path("projects/progress/", views.ProgressListView.as_view(), name="progress-list"),
+    # Offline field tracker (PWA) — sw.js MUST be served at this path so the
+    # service worker scope covers /manage/field-tracker/ only.
+    path("field-tracker/", views_field.FieldTrackerView.as_view(), name="field-tracker"),
+    path("field-tracker/sw.js", views_field.FieldTrackerSWView.as_view(), name="field-tracker-sw"),
     # Project map superseded by the GIS dashboard.
     path(
         "projects/map/",

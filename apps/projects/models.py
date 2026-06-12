@@ -313,6 +313,13 @@ class ProjectUpdate(models.Model):
     notes = models.TextField(_("notes"), blank=True)
     update_date = models.DateField(_("update date"))
     attachment = models.FileField(_("attachment"), upload_to="updates/", blank=True, null=True)
+    location = models.PointField(
+        _("field location"),
+        srid=4326,
+        null=True,
+        blank=True,
+        help_text=_("GPS position captured in the field with this update."),
+    )
     client_id = models.UUIDField(
         _("client sync ID"),
         null=True,

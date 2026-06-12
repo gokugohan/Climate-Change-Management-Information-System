@@ -112,7 +112,14 @@ class OfflineProjectUpdateSerializer(serializers.Serializer):
     progress_percent = serializers.IntegerField(min_value=0, max_value=100)
     notes = serializers.CharField(required=False, allow_blank=True, default="")
     update_date = serializers.DateField()
+    latitude = serializers.FloatField(
+        required=False, allow_null=True, default=None, min_value=-90, max_value=90
+    )
+    longitude = serializers.FloatField(
+        required=False, allow_null=True, default=None, min_value=-180, max_value=180
+    )
     attachment_base64 = serializers.CharField(required=False, allow_blank=True, default="")
+    attachment_name = serializers.CharField(required=False, allow_blank=True, default="")
 
 
 class MyProjectSerializer(serializers.ModelSerializer):

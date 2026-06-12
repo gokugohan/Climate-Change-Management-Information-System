@@ -86,25 +86,22 @@
         <h5 class="card-title mb-0">{% trans "Exposure by hazard" %}</h5>
         <a href="{% url 'management:report-risk' %}" class="btn btn-sm btn-link">{% trans "Full report" %}</a>
       </div>
-      <div class="table-responsive">
-        <table class="table align-middle table-hover mb-0">
-          <thead><tr>
-            <th>{% trans "Hazard" %}</th><th class="text-end">{% trans "Zones" %}</th>
-            <th class="text-end">{% trans "High" %}</th><th class="text-end">{% trans "Projects" %}</th>
-            <th class="text-end">{% trans "Budget" %}</th>
-          </tr></thead>
-          <tbody>
-            {% for h in hazards %}
-            <tr>
-              <td class="fw-medium">{{ h.hazard }}</td>
-              <td class="text-end">{{ h.zones }}</td>
-              <td class="text-end">{% if h.high_zones %}<span class="badge text-bg-danger">{{ h.high_zones }}</span>{% else %}—{% endif %}</td>
-              <td class="text-end">{{ h.projects }}</td>
-              <td class="text-end"><small>${{ h.budget|floatformat:0|intcomma }}</small></td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+      <div class="rlist rlist-sm"
+           style="--rlist-cols: minmax(84px, 1.2fr) minmax(44px, .5fr) minmax(44px, .5fr) minmax(54px, .6fr) minmax(76px, .9fr);">
+        <div class="rlist-head">
+          <div>{% trans "Hazard" %}</div><div class="text-end">{% trans "Zones" %}</div>
+          <div class="text-end">{% trans "High" %}</div><div class="text-end">{% trans "Projects" %}</div>
+          <div class="text-end">{% trans "Budget" %}</div>
+        </div>
+        {% for h in hazards %}
+        <div class="rlist-row">
+          <div class="fw-medium rl-primary">{{ h.hazard }}</div>
+          <div class="text-end small">{{ h.zones }} <span class="text-muted d-sm-none">{% trans "zones" %}</span></div>
+          <div class="text-end">{% if h.high_zones %}<span class="badge text-bg-danger">{{ h.high_zones }}</span>{% else %}—{% endif %}</div>
+          <div class="text-end small">{{ h.projects }} <span class="text-muted d-sm-none">{% trans "projects" %}</span></div>
+          <div class="text-end"><small>${{ h.budget|floatformat:0|intcomma }}</small></div>
+        </div>
+        {% endfor %}
       </div>
     </div>
   </div>
@@ -116,34 +113,29 @@
           <span class="badge text-bg-danger">{{ high_risk_total }}</span></h5>
         <a href="{% url 'dashboard:national-map' %}" class="btn btn-sm btn-link">{% trans "Map view" %}</a>
       </div>
-      <div class="table-responsive">
-        <table class="table align-middle table-hover mb-0">
-          <thead><tr>
-            <th>{% trans "Project" %}</th><th>{% trans "Municipality" %}</th>
-            <th>{% trans "Status" %}</th><th>{% trans "Tracking" %}</th>
-          </tr></thead>
-          <tbody>
-            {% for p in high_risk_projects %}
-            <tr>
-              <td><a class="fw-medium text-decoration-none" href="{% url 'management:project-detail' p.pk %}">{{ p.title|truncatechars:42 }}</a></td>
-              <td>{{ p.municipality.name }}</td>
-              <td>
-                {% if p.status == 'ACTIVE' %}<span class="badge text-bg-success">{{ p.get_status_display }}</span>
-                {% elif p.status == 'PLANNED' %}<span class="badge text-bg-info">{{ p.get_status_display }}</span>
-                {% elif p.status == 'ON_HOLD' %}<span class="badge text-bg-warning">{{ p.get_status_display }}</span>
-                {% else %}<span class="badge text-bg-secondary">{{ p.get_status_display }}</span>{% endif %}
-              </td>
-              <td>{% include "management/_tracking_badge.html" with status=p.tracking_status %}</td>
-            </tr>
-            {% empty %}
-            <tr><td colspan="4">
-              <div class="empty-state"><i class="bi bi-shield-check"></i>
-                <div class="fw-medium">{% trans "No projects in high-risk zones" %}</div>
-              </div>
-            </td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
+      <div class="rlist rlist-sm"
+           style="--rlist-cols: minmax(140px, 1.6fr) minmax(90px, 1fr) minmax(80px, .8fr) minmax(76px, .8fr);">
+        <div class="rlist-head">
+          <div>{% trans "Project" %}</div><div>{% trans "Municipality" %}</div>
+          <div>{% trans "Status" %}</div><div>{% trans "Tracking" %}</div>
+        </div>
+        {% for p in high_risk_projects %}
+        <div class="rlist-row">
+          <div class="rl-primary"><a class="fw-medium text-decoration-none" href="{% url 'management:project-detail' p.pk %}">{{ p.title|truncatechars:42 }}</a></div>
+          <div class="small">{{ p.municipality.name }}</div>
+          <div>
+            {% if p.status == 'ACTIVE' %}<span class="badge text-bg-success">{{ p.get_status_display }}</span>
+            {% elif p.status == 'PLANNED' %}<span class="badge text-bg-info">{{ p.get_status_display }}</span>
+            {% elif p.status == 'ON_HOLD' %}<span class="badge text-bg-warning">{{ p.get_status_display }}</span>
+            {% else %}<span class="badge text-bg-secondary">{{ p.get_status_display }}</span>{% endif %}
+          </div>
+          <div>{% include "management/_tracking_badge.html" with status=p.tracking_status %}</div>
+        </div>
+        {% empty %}
+        <div class="empty-state"><i class="bi bi-shield-check"></i>
+          <div class="fw-medium">{% trans "No projects in high-risk zones" %}</div>
+        </div>
+        {% endfor %}
       </div>
     </div>
   </div>
