@@ -13,6 +13,7 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        migrations.RunSQL('CREATE EXTENSION IF NOT EXISTS postgis;'),
         migrations.CreateModel(
             name='RiskZone',
             fields=[
