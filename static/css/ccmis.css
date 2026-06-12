@@ -469,3 +469,16 @@ html[data-theme="dark"] img.default-logo {
   filter: brightness(0) invert(1) !important; /* Forces it to be white */
 }
 
+/* ==========================================================================
+   Sidebar Collapsed Tooltip Fix
+   ========================================================================== */
+.sidebar .nav-item>.nav-link[data-sidebar-tooltip]::after {
+  background-color: #1e293b !important;
+  color: #ffffff !important;
+  border-color: #1e293b !important;
+}
+.sidebar-collapsed .sidebar .nav-item>.nav-link[data-sidebar-tooltip]::before,
+.sidebar .nav-item>.nav-link[data-sidebar-tooltip]::before {
+  border-right-color: #1e293b !important;
+}
+
