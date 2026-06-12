@@ -3,36 +3,112 @@
 {% block title %}{% trans "Progress Tracking" %} — CCMIS{% endblock %}
 {% block extra_head %}
 <style>
-  .kpi-chip .stat-card-icon { width: 42px; height: 42px; font-size: 1.1rem; }
+  .kpi-chip {
+      border: none;
+      border-radius: 1rem;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.03), 0 10px 15px rgba(0,0,0,0.02);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      background: #fff;
+  }
+  .kpi-chip:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 15px rgba(0,0,0,0.05), 0 15px 25px rgba(0,0,0,0.03);
+  }
+  .stat-card-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+  }
+  .stat-card-icon.primary { background: rgba(13, 110, 253, 0.1); color: #0d6efd; }
+  .stat-card-icon.success { background: rgba(25, 135, 84, 0.1); color: #198754; }
+  .stat-card-icon.warning { background: rgba(255, 193, 7, 0.15); color: #ffc107; }
+  .stat-card-icon.info { background: rgba(13, 202, 240, 0.1); color: #0dcaf0; }
+  .stat-card-icon.danger { background: rgba(220, 53, 69, 0.1); color: #dc3545; }
+  
+  .filter-card {
+      border: none;
+      border-radius: 0.75rem;
+      background: #f8f9fa;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+  }
+  
   .progress-cell { min-width: 160px; }
-  .progress-thin { height: 8px; }
+  .progress-thin { height: 6px; border-radius: 1rem; overflow: hidden; background-color: #e9ecef; }
+  .progress-thin .progress-bar { border-radius: 1rem; }
+  
+  .table-custom {
+      border-collapse: separate;
+      border-spacing: 0;
+  }
+  .table-custom th {
+      border-bottom-width: 1px;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      color: #6c757d;
+      padding: 1rem;
+      background-color: #f8f9fa;
+  }
+  .table-custom th:first-child { border-top-left-radius: 0.5rem; }
+  .table-custom th:last-child { border-top-right-radius: 0.5rem; }
+  .table-custom td {
+      padding: 1rem;
+      vertical-align: middle;
+      border-bottom: 1px solid #f0f2f5;
+  }
+  .table-custom tbody tr { transition: background-color 0.15s ease; }
+  .table-custom tbody tr:hover { background-color: #f8f9fa; }
+  
+  .project-title-link {
+      font-weight: 600;
+      color: #2b3440;
+      text-decoration: none;
+      transition: color 0.2s;
+  }
+  .project-title-link:hover { color: #0d6efd; }
+  .tracking-wide { letter-spacing: 0.025em; }
 </style>
 {% endblock %}
 {% block content %}
 
-{% include "management/_page_header.html" with page_title=_("Progress Tracking") %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1 fw-bold">{% trans "Progress Tracking" %}</h1>
+        <p class="text-muted mb-0">{% trans "Monitor implementation, budget utilization, and tracking status across all projects." %}</p>
+    </div>
+</div>
 
-<form id="progress-filters" class="row g-2 mb-3"
-      hx-get="{% url 'management:progress-list' %}" hx-target="#progress-panel"
-      hx-trigger="change" hx-push-url="true" hx-indicator="#progress-panel">
-  <div class="col-auto">
-    <select class="form-select form-select-sm" name="status">
-      <option value="">{% trans "All statuses" %}</option>
-      {% for value, label in statuses %}
-        <option value="{{ value }}" {% if cur_status == value %}selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="col-auto">
-    <select class="form-select form-select-sm" name="org">
-      <option value="">{% trans "All funding organizations" %}</option>
-      {% for f in funders %}
-        <option value="{{ f.id }}" {% if cur_org == f.id|stringformat:'s' %}selected{% endif %}>{{ f.name }} ({{f}})</option>
-      {% endfor %}
-    </select>
-  </div>
-  <input type="hidden" name="page_size" value="{{ cur_page_size }}">
-</form>
+<div class="filter-card shadow-sm">
+    <form id="progress-filters" class="row g-3 align-items-end"
+          hx-get="{% url 'management:progress-list' %}" hx-target="#progress-panel"
+          hx-trigger="change" hx-push-url="true" hx-indicator="#progress-panel">
+      <div class="col-md-3">
+        <label class="form-label text-secondary small fw-bold mb-1">{% trans "Status" %}</label>
+        <select class="form-select shadow-sm border-0" name="status">
+          <option value="">{% trans "All statuses" %}</option>
+          {% for value, label in statuses %}
+            <option value="{{ value }}" {% if cur_status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label text-secondary small fw-bold mb-1">{% trans "Funding Organization" %}</label>
+        <select class="form-select shadow-sm border-0" name="org">
+          <option value="">{% trans "All funding organizations" %}</option>
+          {% for f in funders %}
+            <option value="{{ f.id }}" {% if cur_org == f.id|stringformat:'s' %}selected{% endif %}>{{ f.name }} ({{f}})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <input type="hidden" name="page_size" value="{{ cur_page_size }}">
+    </form>
+</div>
 
 <div id="progress-panel" hx-indicator="#progress-panel">
   {% include "management/partials/progress_panel.html" %}

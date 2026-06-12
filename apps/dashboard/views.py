@@ -2,7 +2,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
 from django.shortcuts import render
 
-from apps.geo.models import AdministrativeArea, AdminLevel, RiskZone
+from apps.geo.models import AdministrativeArea, AdminLevel, RiskLevel, RiskType, RiskZone
 from apps.projects.models import Budget, Project, ProjectStatus
 
 
@@ -17,6 +17,8 @@ def national_map(request):
             level=AdminLevel.MUNICIPALITY
         ).order_by("name"),
         "statuses": ProjectStatus.choices,
+        "risk_types": RiskType.choices,
+        "risk_levels": RiskLevel.choices,
         "kpi_projects": projects.count(),
         "kpi_at_risk": projects.in_any_risk_zone().count(),
         "kpi_risk_zones": RiskZone.objects.count(),

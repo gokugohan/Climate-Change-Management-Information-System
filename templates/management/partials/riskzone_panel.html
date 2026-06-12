@@ -2,27 +2,27 @@
 <!-- Filter-aware exposure KPIs -->
 <div class="row g-3 mb-3">
   <div class="col-6 col-xl">
-    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+    <div class="card kpi-chip card-lift h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
       <div class="stat-card-icon danger"><i class="bi bi-exclamation-triangle"></i></div>
-      <div><div class="h4 mb-0">{{ kpi_zones }}</div><small class="text-muted">{% trans "Risk zones" %}</small></div>
+      <div><div class="h3 mb-0 stat-card-value">{{ kpi_zones }}</div><small class="text-muted fw-medium">{% trans "Risk zones" %}</small></div>
     </div></div>
   </div>
   <div class="col-6 col-xl">
-    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+    <div class="card kpi-chip card-lift h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
       <div class="stat-card-icon warning"><i class="bi bi-shield-exclamation"></i></div>
-      <div><div class="h4 mb-0">{{ kpi_high }}</div><small class="text-muted">{% trans "High risk" %}</small></div>
+      <div><div class="h3 mb-0 stat-card-value">{{ kpi_high }}</div><small class="text-muted fw-medium">{% trans "High risk" %}</small></div>
     </div></div>
   </div>
   <div class="col-6 col-xl">
-    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+    <div class="card kpi-chip card-lift h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
       <div class="stat-card-icon primary"><i class="bi bi-folder2-open"></i></div>
-      <div><div class="h4 mb-0">{{ kpi_exposed }}</div><small class="text-muted">{% trans "Projects exposed" %}</small></div>
+      <div><div class="h3 mb-0 stat-card-value">{{ kpi_exposed }}</div><small class="text-muted fw-medium">{% trans "Projects exposed" %}</small></div>
     </div></div>
   </div>
   <div class="col-6 col-xl">
-    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+    <div class="card kpi-chip card-lift h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
       <div class="stat-card-icon success"><i class="bi bi-bank"></i></div>
-      <div><div class="h4 mb-0">${{ kpi_budget|floatformat:0|intcomma }}</div><small class="text-muted">{% trans "Budget exposed" %}</small></div>
+      <div><div class="h3 mb-0 stat-card-value">${{ kpi_budget|floatformat:0|intcomma }}</div><small class="text-muted fw-medium">{% trans "Budget exposed" %}</small></div>
     </div></div>
   </div>
 </div>
@@ -30,9 +30,9 @@
 <div class="card">
   <div class="table-responsive">
     <table class="table align-middle table-hover mb-0">
-      <thead><tr>
-        <th>{% trans "Zone" %}</th><th>{% trans "Hazard" %}</th><th>{% trans "Level" %}</th>
-        <th class="text-end">{% trans "Projects inside" %}</th><th></th>
+      <thead class="text-uppercase text-muted" style="font-family: var(--heading-font); letter-spacing: 0.03em; font-size: 0.75rem;"><tr>
+        <th class="fw-semibold">{% trans "Zone" %}</th><th class="fw-semibold">{% trans "Hazard" %}</th><th class="fw-semibold">{% trans "Level" %}</th>
+        <th class="text-end fw-semibold">{% trans "Projects inside" %}</th><th></th>
       </tr></thead>
       <tbody>
         {% for z in riskzones %}
@@ -57,8 +57,10 @@
           </td>
           <td class="text-end" onclick="event.stopPropagation()">
             {% if user.is_admin_role %}
-              <a class="btn btn-sm btn-outline-secondary" href="{% url 'management:riskzone-update' z.pk %}" title="{% trans 'Edit' %}"><i class="bi bi-pencil"></i></a>
-              <a class="btn btn-sm btn-outline-danger" href="{% url 'management:riskzone-delete' z.pk %}" title="{% trans 'Delete' %}"><i class="bi bi-trash"></i></a>
+              <div class="d-flex justify-content-end gap-1">
+                <a class="btn btn-sm btn-light border-0 rounded-circle p-1 d-flex align-items-center justify-content-center text-muted hover-primary" style="width: 28px; height: 28px;" href="{% url 'management:riskzone-update' z.pk %}" title="{% trans 'Edit' %}"><i class="bi bi-pencil"></i></a>
+                <a class="btn btn-sm btn-light border-0 rounded-circle p-1 d-flex align-items-center justify-content-center text-danger hover-danger" style="width: 28px; height: 28px;" href="{% url 'management:riskzone-delete' z.pk %}" title="{% trans 'Delete' %}"><i class="bi bi-trash"></i></a>
+              </div>
             {% endif %}
           </td>
         </tr>

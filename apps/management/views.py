@@ -614,23 +614,31 @@ class RiskZoneListView(LoginRequiredMixin, ListView):
         qs = RiskZone.objects.all().order_by("risk_type", "name")
         rtype = self.request.GET.get("type")
         level = self.request.GET.get("level")
+        muni = self.request.GET.get("municipality")
         q = self.request.GET.get("q", "").strip()
         if rtype:
             qs = qs.filter(risk_type=rtype)
         if level:
             qs = qs.filter(risk_level=level)
+        if muni:
+            from apps.geo.models import AdministrativeArea
+            area = AdministrativeArea.objects.filter(pk=muni).first()
+            if area and area.geometry:
+                qs = qs.filter(geometry__intersects=area.geometry)
         if q:
             qs = qs.filter(name__icontains=q)
         return qs
 
     def get_context_data(self, **kwargs):
-        from apps.geo.models import RiskLevel, RiskType
+        from apps.geo.models import RiskLevel, RiskType, AdministrativeArea, AdminLevel
 
         ctx = super().get_context_data(**kwargs)
         ctx["risk_types"] = RiskType.choices
         ctx["risk_levels"] = RiskLevel.choices
+        ctx["municipalities"] = AdministrativeArea.objects.filter(level=AdminLevel.MUNICIPALITY).order_by("name")
         ctx["cur_type"] = self.request.GET.get("type", "")
         ctx["cur_level"] = self.request.GET.get("level", "")
+        ctx["cur_municipality"] = self.request.GET.get("municipality", "")
         ctx["cur_q"] = self.request.GET.get("q", "")
         params = self.request.GET.copy()
         params.pop("page", None)
@@ -638,11 +646,14 @@ class RiskZoneListView(LoginRequiredMixin, ListView):
         ctx["page_sizes"] = self.PAGE_SIZES
         ctx["cur_page_size"] = self.get_paginate_by(None)
 
+        muni_id = self.request.GET.get("municipality")
+
         # Per-row exposure for the visible page (spatial query per zone).
         for zone in ctx["riskzones"]:
-            zone.projects_in = Project.objects.filter(
-                location__within=zone.geometry
-            ).count()
+            p_qs = Project.objects.filter(location__within=zone.geometry)
+            if muni_id:
+                p_qs = p_qs.filter(municipality_id=muni_id)
+            zone.projects_in = p_qs.count()
 
         # KPI strip over the FULL filtered set.
         filtered = self.object_list
@@ -651,6 +662,8 @@ class RiskZoneListView(LoginRequiredMixin, ListView):
                 filtered.filter(geometry__contains=models.OuterRef("location"))
             )
         )
+        if muni_id:
+            exposed = exposed.filter(municipality_id=muni_id)
         ctx["kpi_zones"] = filtered.count()
         ctx["kpi_high"] = filtered.filter(risk_level="HIGH").count()
         ctx["kpi_exposed"] = exposed.count()
@@ -671,6 +684,9 @@ class RiskZoneProjectsView(LoginRequiredMixin, View):
             .prefetch_related("updates")
             .order_by("title")
         )
+        muni_id = request.GET.get("municipality")
+        if muni_id:
+            projects = projects.filter(municipality_id=muni_id)
         return JsonResponse({
             "zone": {
                 "id": zone.pk,

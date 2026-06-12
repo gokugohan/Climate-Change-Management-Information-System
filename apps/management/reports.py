@@ -65,7 +65,7 @@ def annual_report_data(year: int) -> dict:
     }
 
 
-def budget_report_data(year: int | None = None) -> dict:
+def budget_report_data(year: int | None = None, page: int | None = None, page_size: int = 50) -> dict:
     """Budget utilization report: every budget line, grouped by project."""
     lines = Budget.objects.select_related(
         "project__municipality", "organization"
@@ -73,10 +73,29 @@ def budget_report_data(year: int | None = None) -> dict:
     if year:
         lines = lines.filter(fiscal_year=year)
 
+    # Database-level aggregation for totals
+    from django.db.models import Sum
+    totals = lines.aggregate(
+        allocated=Sum("allocated_amount"),
+        spent=Sum("spent_amount")
+    )
+    total_allocated = totals["allocated"] or 0
+    total_spent = totals["spent"] or 0
+
+    page_obj = None
+    if page is not None:
+        from django.core.paginator import Paginator
+        paginator = Paginator(lines, page_size)
+        page_obj = paginator.get_page(page)
+        lines_to_serialize = page_obj.object_list
+    else:
+        lines_to_serialize = lines
+
     rows = []
-    for b in lines:
+    for b in lines_to_serialize:
         rows.append({
             "project": b.project.title,
+            "project_id": b.project.pk,
             "municipality": b.project.municipality.name,
             "fiscal_year": b.fiscal_year,
             "funder": str(b.organization) if b.organization else b.get_funding_source_display(),
@@ -85,14 +104,13 @@ def budget_report_data(year: int | None = None) -> dict:
             "spent": b.spent_amount,
             "utilization": _pct(b.spent_amount, b.allocated_amount),
         })
-    total_allocated = sum(r["allocated"] for r in rows)
-    total_spent = sum(r["spent"] for r in rows)
     return {
         "year": year,
         "rows": rows,
         "total_allocated": total_allocated,
         "total_spent": total_spent,
         "total_utilization": _pct(total_spent, total_allocated),
+        "page_obj": page_obj,
     }
 
 

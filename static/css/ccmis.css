@@ -361,10 +361,9 @@ h1, h2, h3, h4, h5, h6, .page-title, .stat-card-value {
 }
 
 .table.table-hover > tbody > tr {
-  transition: background-color 0.15s ease, transform 0.15s ease;
+  transition: background-color 0.15s ease;
 }
 .table.table-hover > tbody > tr:hover {
-  transform: scale(1.002);
   background-color: rgba(16, 185, 129, 0.04) !important;
 }
 [data-theme="dark"] .table.table-hover > tbody > tr:hover {

@@ -5,15 +5,19 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 <style>
+  .sticky-map-col { position: sticky; top: 90px; height: calc(100vh - 110px); }
   .kpi-chip .stat-card-icon { width: 42px; height: 42px; font-size: 1.1rem; }
-  #rzMap { height: clamp(480px, calc(100vh - 330px), 820px); border-radius: .5rem; z-index: 0; }
-  .rz-row.active > td { background: rgba(220, 38, 38, .07); }
+  #rzMap { height: 100%; border-radius: .5rem; z-index: 0; }
+  .rz-row.active > td { background: rgba(16, 185, 129, .08) !important; }
   .map-legend { position: absolute; bottom: 14px; left: 14px; z-index: 500;
-                background: rgba(255,255,255,.92); border-radius: .4rem; padding: .45rem .7rem;
-                font-size: .78rem; box-shadow: 0 1px 6px rgba(0,0,0,.2); }
-  .map-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; opacity: .75; }
-  [data-theme="dark"] .map-legend { background: rgba(15,23,42,.92); color: #e2e8f0; }
-  #rzOffcanvas { width: 440px; max-width: 92vw; }
+                background: rgba(255,255,255,.75); border-radius: .75rem; padding: 1rem;
+                font-size: .85rem; box-shadow: 0 8px 32px rgba(16, 185, 129, 0.12);
+                backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.5); }
+  .map-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; opacity: 0.9; box-shadow: 0 0 4px rgba(0,0,0,0.2); }
+  [data-theme="dark"] .map-legend { background: rgba(2, 44, 34, .7); border-color: rgba(52, 211, 153, 0.2); color: #e2e8f0; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+  #rzOffcanvas { width: 480px; max-width: 92vw; background-color: var(--card-bg); backdrop-filter: blur(20px); border-left: 1px solid var(--card-border); }
+  .offcanvas-project-card { border-radius: 0.5rem; border: 1px solid var(--card-border); background: var(--surface-color); transition: transform 0.2s ease; }
+  .offcanvas-project-card:hover { transform: translateY(-2px); }
 </style>
 {% endblock %}
 {% block content %}
@@ -25,45 +29,57 @@
   {% include "management/_page_header.html" with page_title=_("Risk Zones") %}
 {% endif %}
 
-<form id="rz-filters" class="row g-2 mb-3 align-items-center"
-      hx-get="{% url 'management:riskzone-list' %}" hx-target="#rz-panel"
-      hx-trigger="change" hx-push-url="true" hx-indicator="#rz-panel">
-  <div class="col-12 col-sm-4 col-xl-3">
-    <div class="input-group input-group-sm">
-      <span class="input-group-text"><i class="bi bi-search"></i></span>
-      <input type="search" name="q" value="{{ cur_q }}" class="form-control"
-             placeholder="{% trans 'Search zones…' %}" autocomplete="off"
-             hx-get="{% url 'management:riskzone-list' %}" hx-target="#rz-panel"
-             hx-include="#rz-filters" hx-push-url="true"
-             hx-trigger="input changed delay:400ms, search">
-    </div>
+<div class="card mb-3">
+  <div class="card-body py-2">
+    <form id="rz-filters" class="row g-2 align-items-center"
+          hx-get="{% url 'management:riskzone-list' %}" hx-target="#rz-panel"
+          hx-trigger="change" hx-push-url="true" hx-indicator="#rz-panel">
+      <div class="col-12 col-sm-4 col-xl-3">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="search" name="q" value="{{ cur_q }}" class="form-control"
+                 placeholder="{% trans 'Search zones…' %}" autocomplete="off"
+                 hx-get="{% url 'management:riskzone-list' %}" hx-target="#rz-panel"
+                 hx-include="#rz-filters" hx-push-url="true"
+                 hx-trigger="input changed delay:400ms, search">
+        </div>
+      </div>
+      <div class="col-auto">
+        <select class="form-select form-select-sm" name="municipality">
+          <option value="">{% trans "All municipalities" %}</option>
+          {% for m in municipalities %}
+            <option value="{{ m.pk }}" {% if cur_municipality == m.pk|stringformat:"s" %}selected{% endif %}>{{ m.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <select class="form-select form-select-sm" name="type">
+          <option value="">{% trans "All hazards" %}</option>
+          {% for value, label in risk_types %}
+            <option value="{{ value }}" {% if cur_type == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <select class="form-select form-select-sm" name="level">
+          <option value="">{% trans "All levels" %}</option>
+          {% for value, label in risk_levels %}
+            <option value="{{ value }}" {% if cur_level == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto ms-auto">
+        <a class="btn btn-sm btn-outline-secondary rounded-3 fw-medium" href="{% url 'management:risk-dashboard' %}">
+          <i class="bi bi-shield-exclamation me-1"></i>{% trans "Climate Risk dashboard" %}</a>
+      </div>
+    </form>
   </div>
-  <div class="col-auto">
-    <select class="form-select form-select-sm" name="type">
-      <option value="">{% trans "All hazards" %}</option>
-      {% for value, label in risk_types %}
-        <option value="{{ value }}" {% if cur_type == value %}selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="col-auto">
-    <select class="form-select form-select-sm" name="level">
-      <option value="">{% trans "All levels" %}</option>
-      {% for value, label in risk_levels %}
-        <option value="{{ value }}" {% if cur_level == value %}selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="col-auto ms-auto">
-    <a class="btn btn-sm btn-outline-secondary rounded-3" href="{% url 'management:risk-dashboard' %}">
-      <i class="bi bi-shield-exclamation me-1"></i>{% trans "Climate Risk dashboard" %}</a>
-  </div>
-</form>
+</div>
 
 <div class="row g-3">
-  <div class="col-xl-5">
+  <div class="col-xl-5 sticky-map-col">
     <div class="card h-100">
-      <div class="card-body p-2 position-relative">
+      <div class="card-body p-2 position-relative h-100">
         <div id="rzMap"></div>
         <div class="map-legend">
           <div class="fw-medium mb-1">{% trans "Hazards" %}</div>
@@ -145,25 +161,35 @@
     });
   }
 
-  fetch('/api/risk-zones/map/', {credentials: 'same-origin'})
-    .then(r => r.json())
-    .then(data => {
-      geoLayer = L.geoJSON(data, {
-        style: styleBase,
-        onEachFeature: (f, layer) => {
-          layersById[f.id] = layer;
-          layer.bindTooltip(
-            `<strong>${esc(f.properties.name)}</strong><br>` +
-            `${f.properties.risk_type} · ${f.properties.risk_level}`,
-            { sticky: true });
-          layer.on('mouseover', () => { if (f.id !== activeId) layer.setStyle(styleHover); highlightRow(f.id, true); });
-          layer.on('mouseout', () => { if (f.id !== activeId) layer.setStyle(styleBase(f)); highlightRow(f.id, false); });
-          layer.on('click', () => select(f.id, f.properties.name));
-        },
-      }).addTo(map);
-      map.fitBounds(geoLayer.getBounds(), { padding: [12, 12] });
-      applyMapFilter();
-    });
+  function loadMap() {
+    if (geoLayer) { map.removeLayer(geoLayer); geoLayer = null; activeId = null; }
+    const form = document.getElementById('rz-filters');
+    const muni = form.querySelector('[name=municipality]').value;
+    const url = '/api/risk-zones/map/' + (muni ? `?municipality=${muni}` : '');
+    
+    fetch(url, {credentials: 'same-origin'})
+      .then(r => r.json())
+      .then(data => {
+        geoLayer = L.geoJSON(data, {
+          style: styleBase,
+          onEachFeature: (f, layer) => {
+            layersById[f.id] = layer;
+            layer.bindTooltip(
+              `<strong>${esc(f.properties.name)}</strong><br>` +
+              `${f.properties.risk_type} · ${f.properties.risk_level}`,
+              { sticky: true });
+            layer.on('mouseover', () => { if (f.id !== activeId) layer.setStyle(styleHover); highlightRow(f.id, true); });
+            layer.on('mouseout', () => { if (f.id !== activeId) layer.setStyle(styleBase(f)); highlightRow(f.id, false); });
+            layer.on('click', () => select(f.id, f.properties.name));
+          },
+        }).addTo(map);
+        if (data.features && data.features.length > 0) {
+          map.fitBounds(geoLayer.getBounds(), { padding: [12, 12] });
+        }
+        applyMapFilter();
+      });
+  }
+  loadMap();
 
   /* ---------- list sync via delegation (survives HTMX swaps) ---------- */
   const panel = document.getElementById('rz-panel');
@@ -189,8 +215,17 @@
       l.setStyle(styleBase(l.feature));
     }
   });
+  let lastMuni = document.getElementById('rz-filters').querySelector('[name=municipality]').value;
   document.body.addEventListener('htmx:afterSwap', e => {
-    if (e.target.id === 'rz-panel') applyMapFilter();
+    if (e.target.id === 'rz-panel') {
+      const currentMuni = document.getElementById('rz-filters').querySelector('[name=municipality]').value;
+      if (currentMuni !== lastMuni) {
+        lastMuni = currentMuni;
+        loadMap();
+      } else {
+        applyMapFilter();
+      }
+    }
   });
 
   /* ---------- offcanvas drill-down ---------- */
@@ -214,7 +249,10 @@
         <div class="spinner-border spinner-border-sm me-2"></div>{% trans "Loading…" %}</div>`;
     offcanvas.show();
     try {
-      const r = await fetch(`/manage/risk-zones/${id}/projects/`, {credentials: 'same-origin'});
+      const form = document.getElementById('rz-filters');
+      const muni = form.querySelector('[name=municipality]').value;
+      const url = `/manage/risk-zones/${id}/projects/` + (muni ? `?municipality=${muni}` : '');
+      const r = await fetch(url, {credentials: 'same-origin'});
       if (!r.ok) throw new Error(r.status);
       const d = await r.json();
       ocSub.textContent = `${d.zone.type} · ${d.zone.level} · ${d.projects.length} {% trans "projects exposed" %}`;
@@ -223,17 +261,20 @@
           <div class="fw-medium">{% trans "No projects inside this zone" %}</div></div>`;
         return;
       }
-      ocBody.innerHTML = `<ul class="list-group list-group-flush">` +
+      ocBody.innerHTML = `<div class="d-flex flex-column gap-2 pb-4">` +
         d.projects.map(p => `
-          <li class="list-group-item px-0">
+          <div class="offcanvas-project-card p-3">
             <div class="d-flex justify-content-between align-items-start gap-2">
               <div>
-                <a class="fw-medium text-decoration-none" href="/manage/projects/${p.id}/">${esc(p.title)}</a>
-                <div class="small text-muted">${esc(p.municipality)} · ${p.progress}%</div>
+                <a class="fw-medium text-decoration-none h6 mb-1 d-block" href="/manage/projects/${p.id}/">${esc(p.title)}</a>
+                <div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>${esc(p.municipality)}</div>
               </div>
               <span class="badge ${STATUS_BADGE[p.status] || 'text-bg-secondary'}">${esc(p.status)}</span>
             </div>
-          </li>`).join('') + `</ul>`;
+            <div class="progress mt-3" style="height: 6px;">
+              <div class="progress-bar" style="width: ${p.progress}%;"></div>
+            </div>
+          </div>`).join('') + `</div>`;
     } catch (e) {
       ocBody.innerHTML = '<div class="alert alert-danger">{% trans "Could not load data." %}</div>';
     }

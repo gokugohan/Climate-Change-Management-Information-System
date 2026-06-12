@@ -150,7 +150,18 @@ class BudgetReportView(_BaseReportView):
             return None
 
     def get_report_context(self):
+        fmt = self.request.GET.get("format", "html")
+        if fmt == "html":
+            page = self.request.GET.get("page", 1)
+            return reports.budget_report_data(self._year(), page=page)
         return reports.budget_report_data(self._year())
+
+    def get(self, request, *args, **kwargs):
+        response = super().get(request, *args, **kwargs)
+        if request.GET.get("format", "html") == "html" and hasattr(response, "context_data"):
+            data = response.context_data["data"]
+            response.context_data["page_obj"] = data.get("page_obj")
+        return response
 
     def build_xlsx(self, ws, wb, data):
         ws.title = "Budget utilization"

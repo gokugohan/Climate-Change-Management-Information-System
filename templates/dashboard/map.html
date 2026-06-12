@@ -5,13 +5,18 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 <style>
-  /* Full-bleed map: the map IS the page (CLAUDE.md GIS rule: full-width map layout) */
+  /* Full-bleed map: the map IS the page */
   .main .main-content { padding: 0 !important; max-width: none !important; }
   #gisMap { height: calc(100vh - var(--header-height, 60px)); border-radius: 0; z-index: 0; }
   .map-wrap { position: relative; }
-  /* Floating KPI cards (CLAUDE.md GIS rules) */
+  
+  /* Fullscreen overrides */
+  #mapWrap:fullscreen #gisMap { height: 100vh !important; }
+  #mapWrap:-webkit-full-screen #gisMap { height: 100vh !important; }
+
+  /* Floating KPI cards */
   .map-kpis { position: absolute; top: 16px; left: 16px; z-index: 500;
-              display: flex; gap: .5rem; flex-wrap: wrap; max-width: calc(100% - 320px); }
+              display: flex; gap: .5rem; flex-wrap: wrap; max-width: calc(100% - 340px); }
   .map-kpi { background: rgba(255,255,255,.75); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
              border: 1px solid rgba(255,255,255,.5); border-radius: 1rem; padding: .75rem 1rem;
              box-shadow: 0 8px 32px rgba(99, 102, 241, 0.15); min-width: 120px; transition: transform 0.2s ease; }
@@ -20,30 +25,132 @@
   .map-kpi .l { font-size: .8rem; color: #475569; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.2rem; }
   [data-theme="dark"] .map-kpi { background: rgba(15,23,42,.65); border-color: rgba(255,255,255,.1); box-shadow: 0 8px 32px rgba(0,0,0,.4); }
   [data-theme="dark"] .map-kpi .l { color: #94a3b8; }
-  /* Layer / filter control panel */
-  .map-panel { position: absolute; top: 16px; right: 16px; z-index: 500; width: 280px;
-               background: rgba(255,255,255,.75); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-               border: 1px solid rgba(255,255,255,.5); border-radius: 1rem; padding: 1.2rem;
-               box-shadow: 0 8px 32px rgba(99, 102, 241, 0.15); font-size: .9rem; }
-  [data-theme="dark"] .map-panel { background: rgba(15,23,42,.75); border-color: rgba(255,255,255,.1); box-shadow: 0 8px 32px rgba(0,0,0,.4); color: #e2e8f0; }
+
+  /* Control panel (glassmorphic, tabbed) */
+  .map-panel { position: absolute; top: 16px; right: 16px; z-index: 500; width: 310px;
+               background: rgba(255,255,255,.8); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+               border: 1px solid rgba(255,255,255,.5); border-radius: 1rem; padding: 0;
+               box-shadow: 0 8px 32px rgba(99, 102, 241, 0.15); font-size: .88rem;
+               max-height: calc(100vh - var(--header-height, 60px) - 40px); overflow-y: auto; }
+  .map-panel::-webkit-scrollbar { width: 4px; }
+  .map-panel::-webkit-scrollbar-thumb { background: rgba(99,102,241,.3); border-radius: 4px; }
+  [data-theme="dark"] .map-panel { background: rgba(15,23,42,.8); border-color: rgba(255,255,255,.1); box-shadow: 0 8px 32px rgba(0,0,0,.4); color: #e2e8f0; }
+
+  /* Panel tabs */
+  .panel-tabs { display: flex; border-bottom: 1px solid rgba(0,0,0,.08); }
+  .panel-tab { flex: 1; padding: .65rem .5rem; text-align: center; cursor: pointer; font-weight: 600; font-size: .8rem;
+               color: #64748b; border-bottom: 2px solid transparent; transition: all .2s ease;
+               text-transform: uppercase; letter-spacing: .04em; }
+  .panel-tab:hover { color: var(--accent-color); }
+  .panel-tab.active { color: var(--accent-color); border-bottom-color: var(--accent-color); }
+  [data-theme="dark"] .panel-tabs { border-color: rgba(255,255,255,.08); }
+  [data-theme="dark"] .panel-tab { color: #94a3b8; }
+  [data-theme="dark"] .panel-tab.active { color: var(--accent-color); }
+  .panel-body { padding: 1rem; }
+  .panel-body[hidden] { display: none; }
+
+  /* Query result card */
+  .query-result { background: rgba(99,102,241,.08); border: 1px solid rgba(99,102,241,.2);
+                  border-radius: .75rem; padding: .75rem; margin-top: .75rem; }
+  .query-result .qr-title { font-weight: 700; font-size: .85rem; margin-bottom: .4rem; color: var(--accent-color); }
+  .query-result .qr-stat { display: flex; justify-content: space-between; padding: .15rem 0; font-size: .82rem; }
+  .query-result .qr-stat .qr-val { font-weight: 600; }
+  [data-theme="dark"] .query-result { background: rgba(99,102,241,.12); border-color: rgba(99,102,241,.25); }
+
+  /* Legend */
   .map-legend { position: absolute; bottom: 16px; left: 16px; z-index: 500;
-                background: rgba(255,255,255,.75); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+                background: rgba(255,255,255,.8); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
                 border: 1px solid rgba(255,255,255,.5); border-radius: 1rem; padding: 1rem;
                 font-size: .85rem; box-shadow: 0 8px 32px rgba(99, 102, 241, 0.15); }
   .map-legend i.dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; box-shadow: 0 0 4px rgba(0,0,0,.2); }
   .map-legend i.sq { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; opacity: .85; box-shadow: 0 0 4px rgba(0,0,0,.2); }
   [data-theme="dark"] .map-legend { background: rgba(15,23,42,.75); border-color: rgba(255,255,255,.1); box-shadow: 0 8px 32px rgba(0,0,0,.4); color: #e2e8f0; }
+
+  /* Leaflet Controls Glassmorphism */
+  .leaflet-bar, .leaflet-control-layers {
+      background: rgba(255,255,255,.8) !important;
+      backdrop-filter: blur(12px) !important;
+      -webkit-backdrop-filter: blur(12px) !important;
+      border: 1px solid rgba(255,255,255,.5) !important;
+      border-radius: .75rem !important;
+      box-shadow: 0 4px 16px rgba(99, 102, 241, 0.15) !important;
+      overflow: hidden;
+  }
+  .leaflet-bar a {
+      background: transparent !important;
+      color: #475569 !important;
+      width: 36px !important;
+      height: 36px !important;
+      line-height: 36px !important;
+      font-size: 1.1rem !important;
+      border-bottom: 1px solid rgba(0,0,0,.08) !important;
+      display: flex; align-items: center; justify-content: center;
+  }
+  .leaflet-bar a:last-child { border-bottom: none !important; }
+  .leaflet-bar a:hover { background: rgba(99,102,241,.1) !important; color: var(--accent-color) !important; }
+
+  [data-theme="dark"] .leaflet-bar, [data-theme="dark"] .leaflet-control-layers {
+      background: rgba(15,23,42,.75) !important;
+      border-color: rgba(255,255,255,.1) !important;
+      box-shadow: 0 4px 16px rgba(0,0,0,.4) !important;
+  }
+  [data-theme="dark"] .leaflet-bar a { color: #94a3b8 !important; border-bottom-color: rgba(255,255,255,.08) !important; }
+  [data-theme="dark"] .leaflet-bar a:hover { background: rgba(99,102,241,.2) !important; color: var(--accent-color) !important; }
+
+  /* Coordinate display */
+  .coord-display { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 500;
+                   background: rgba(255,255,255,.8); backdrop-filter: blur(8px);
+                   border-radius: .5rem; padding: .25rem .6rem; font-size: .75rem;
+                   font-family: 'Roboto Mono', monospace; color: #475569;
+                   border: 1px solid rgba(0,0,0,.06); box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+  [data-theme="dark"] .coord-display { background: rgba(15,23,42,.7); color: #94a3b8; border-color: rgba(255,255,255,.08); }
+
+  /* Crosshair cursor mode */
+  .map-crosshair .leaflet-container { cursor: crosshair !important; }
+  .map-crosshair .leaflet-interactive { cursor: crosshair !important; }
+
+  /* Query highlight pulse */
+  @keyframes pulseMarker { 0%,100% { opacity: .9; } 50% { opacity: .5; } }
+  .query-marker { animation: pulseMarker 1.5s ease-in-out infinite; }
+
+  /* Geocoder */
+  .geo-search { position: absolute; top: 96px; left: 16px; z-index: 600; }
+  .geo-search input { width: 260px; padding: .45rem .75rem; border: 1px solid rgba(0,0,0,.1);
+                      border-radius: .75rem; font-size: .85rem;
+                      background: rgba(255,255,255,.85); backdrop-filter: blur(12px);
+                      box-shadow: 0 4px 16px rgba(0,0,0,.08); outline: none; transition: all .2s; }
+  .geo-search input:focus { border-color: var(--accent-color); box-shadow: 0 4px 20px rgba(99,102,241,.2); width: 320px; }
+  .geo-search .geo-results { position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px;
+                              background: rgba(255,255,255,.95); backdrop-filter: blur(12px);
+                              border-radius: .75rem; box-shadow: 0 8px 24px rgba(0,0,0,.12);
+                              max-height: 200px; overflow-y: auto; display: none; }
+  .geo-search .geo-results.show { display: block; }
+  .geo-search .geo-item { padding: .45rem .75rem; cursor: pointer; font-size: .82rem; border-bottom: 1px solid rgba(0,0,0,.04); }
+  .geo-search .geo-item:hover { background: rgba(99,102,241,.08); }
+  .geo-search .geo-item:last-child { border-bottom: none; }
+  [data-theme="dark"] .geo-search input { background: rgba(15,23,42,.85); color: #e2e8f0; border-color: rgba(255,255,255,.1); }
+  [data-theme="dark"] .geo-search .geo-results { background: rgba(15,23,42,.95); }
+  [data-theme="dark"] .geo-search .geo-item:hover { background: rgba(99,102,241,.15); }
+  [data-theme="dark"] .geo-search .geo-item { color: #e2e8f0; border-color: rgba(255,255,255,.05); }
+
+  /* Basemap switcher dark-mode override */
+  [data-theme="dark"] .leaflet-control-layers { background: rgba(15,23,42,.85); color: #e2e8f0; border-color: #334155; }
+  [data-theme="dark"] .leaflet-control-layers-expanded { background: rgba(15,23,42,.9); }
+
   @media (max-width: 768px) {
-    .map-kpis { max-width: calc(100% - 32px); }
-    .map-kpi { min-width: 90px; padding: .35rem .6rem; }
-    .map-panel { top: auto; bottom: 16px; right: 16px; width: 220px; }
+    .map-kpis { max-width: calc(100% - 32px); top: 8px; left: 8px; }
+    .map-kpi { min-width: 80px; padding: .35rem .6rem; }
+    .map-panel { top: auto; bottom: 16px; right: 8px; left: 8px; width: auto; max-height: 45vh; }
     .map-legend { display: none; }
+    .geo-search { left: 8px; top: 60px; }
+    .geo-search input { width: 200px; }
+    .geo-search input:focus { width: 250px; }
   }
 </style>
 {% endblock %}
 {% block content %}
 
-<div class="map-wrap">
+<div class="map-wrap" id="mapWrap">
     <!-- Floating KPI cards -->
     <div class="map-kpis">
       <div class="map-kpi"><div class="v">{{ kpi_projects }}</div><div class="l">{% trans "Projects" %}</div></div>
@@ -52,34 +159,128 @@
       <div class="map-kpi"><div class="v">${{ kpi_allocated|floatformat:0|intcomma }}</div><div class="l">{% trans "Allocated" %}</div></div>
     </div>
 
-    <!-- Layer & filter control panel -->
+    <!-- Local Data Search -->
+    <div class="geo-search">
+      <input type="text" id="geoInput" placeholder="{% trans 'Search projects or risk zones…' %}" autocomplete="off">
+      <div class="geo-results" id="geoResults"></div>
+    </div>
+
+    <!-- Tabbed control panel -->
     <div class="map-panel">
-      <div class="fw-semibold mb-2"><i class="bi bi-stack me-1"></i>{% trans "Layers & filters" %}</div>
-      <div class="form-check form-switch mb-1">
-        <input class="form-check-input" type="checkbox" id="lyrProjects" checked>
-        <label class="form-check-label" for="lyrProjects">{% trans "Project markers" %}</label>
+      <div class="panel-tabs">
+        <div class="panel-tab active" data-tab="layers"><i class="bi bi-stack me-1"></i>{% trans "Layers" %}</div>
+        <div class="panel-tab" data-tab="query"><i class="bi bi-search me-1"></i>{% trans "Query" %}</div>
       </div>
-      <div class="form-check form-switch mb-1">
-        <input class="form-check-input" type="checkbox" id="lyrRisk" checked>
-        <label class="form-check-label" for="lyrRisk">{% trans "Risk zones" %}</label>
+
+      <!-- Tab 1: Layers & Filters -->
+      <div class="panel-body" id="tabLayers">
+        <div class="fw-semibold mb-2" style="font-size:.82rem"><i class="bi bi-layers me-1"></i>{% trans "Layer toggles" %}</div>
+        <div class="form-check form-switch mb-1">
+          <input class="form-check-input" type="checkbox" id="lyrProjects" checked>
+          <label class="form-check-label" for="lyrProjects">{% trans "Project markers" %}</label>
+        </div>
+        <div class="form-check form-switch mb-1">
+          <input class="form-check-input" type="checkbox" id="lyrRisk" checked>
+          <label class="form-check-label" for="lyrRisk">{% trans "Risk zones" %}</label>
+        </div>
+        <div class="form-check form-switch mb-2">
+          <input class="form-check-input" type="checkbox" id="lyrBoundaries">
+          <label class="form-check-label" for="lyrBoundaries">{% trans "Municipal boundaries" %}</label>
+        </div>
+        <hr class="my-2">
+        <div class="fw-semibold mb-2" style="font-size:.82rem"><i class="bi bi-funnel me-1"></i>{% trans "Filters" %}</div>
+        <select class="form-select form-select-sm mb-2" id="fltMuni">
+          <option value="">{% trans "All municipalities" %}</option>
+          {% for m in municipalities %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}
+        </select>
+        <select class="form-select form-select-sm" id="fltStatus">
+          <option value="">{% trans "All statuses" %}</option>
+          {% for value, label in statuses %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+        <div class="text-muted mt-2" id="shownCount" style="font-size:.8rem"></div>
       </div>
-      <div class="form-check form-switch mb-2">
-        <input class="form-check-input" type="checkbox" id="lyrBoundaries">
-        <label class="form-check-label" for="lyrBoundaries">{% trans "Municipal boundaries" %}</label>
+
+      <!-- Tab 2: Spatial Query -->
+      <div class="panel-body" id="tabQuery" hidden>
+        <div class="fw-semibold mb-2" style="font-size:.82rem"><i class="bi bi-geo-alt me-1"></i>{% trans "Spatial query" %}</div>
+        <select class="form-select form-select-sm mb-2" id="queryType">
+          <option value="">{% trans "— Select query type —" %}</option>
+          <option value="proximity">📍 {% trans "Proximity Search" %}</option>
+          <option value="risk_exposure">⚠️ {% trans "Risk Exposure" %}</option>
+          <option value="municipality">🏛️ {% trans "Municipality Summary" %}</option>
+          <option value="buffer">🔵 {% trans "Buffer Analysis" %}</option>
+        </select>
+
+        <!-- Proximity form -->
+        <div class="query-form" id="qfProximity" hidden>
+          <div class="text-muted mb-2" style="font-size:.78rem">{% trans "Click the map to set center point, then adjust the radius." %}</div>
+          <button class="btn btn-sm btn-outline-primary w-100 mb-2" id="btnSetPoint" type="button">
+            <i class="bi bi-crosshair me-1"></i>{% trans "Click map to set point" %}
+          </button>
+          <div id="selectedPoint" class="text-muted mb-2" style="font-size:.78rem" hidden></div>
+          <label class="form-label" style="font-size:.8rem">{% trans "Radius" %}: <strong id="radiusVal">5</strong> km</label>
+          <input type="range" class="form-range" id="radiusSlider" min="1" max="50" value="5">
+        </div>
+
+        <!-- Risk Exposure form -->
+        <div class="query-form" id="qfRiskExposure" hidden>
+          <select class="form-select form-select-sm mb-2" id="qRiskType">
+            <option value="">{% trans "All hazard types" %}</option>
+            {% for value, label in risk_types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+          </select>
+          <select class="form-select form-select-sm" id="qRiskLevel">
+            <option value="">{% trans "All levels" %}</option>
+            {% for value, label in risk_levels %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+
+        <!-- Municipality Summary form -->
+        <div class="query-form" id="qfMunicipality" hidden>
+          <select class="form-select form-select-sm" id="qMuni">
+            <option value="">{% trans "— Select municipality —" %}</option>
+            {% for m in municipalities %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}
+          </select>
+        </div>
+
+        <!-- Buffer form -->
+        <div class="query-form" id="qfBuffer" hidden>
+          <div class="text-muted mb-2" style="font-size:.78rem">{% trans "Click a project marker on the map, then set the buffer radius." %}</div>
+          <button class="btn btn-sm btn-outline-primary w-100 mb-2" id="btnSetProject" type="button">
+            <i class="bi bi-geo me-1"></i>{% trans "Click a project marker" %}
+          </button>
+          <div id="selectedProject" class="text-muted mb-2" style="font-size:.78rem" hidden></div>
+          <label class="form-label" style="font-size:.8rem">{% trans "Buffer radius" %}: <strong id="bufferVal">10</strong> km</label>
+          <input type="range" class="form-range" id="bufferSlider" min="1" max="50" value="10">
+        </div>
+
+        <!-- Run / Clear buttons -->
+        <div class="d-flex gap-2 mt-3" id="queryActions" hidden>
+          <button class="btn btn-sm btn-primary flex-fill" id="btnRunQuery" type="button">
+            <i class="bi bi-play-fill me-1"></i>{% trans "Run Query" %}
+          </button>
+          <button class="btn btn-sm btn-outline-secondary" id="btnClearQuery" type="button">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+
+        <!-- Loading spinner -->
+        <div class="text-center py-3" id="queryLoading" hidden>
+          <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+          <div class="text-muted mt-1" style="font-size:.78rem">{% trans "Running spatial query…" %}</div>
+        </div>
+
+        <!-- Result card -->
+        <div class="query-result" id="queryResult" hidden>
+          <div class="qr-title" id="qrTitle"></div>
+          <div id="qrBody"></div>
+        </div>
       </div>
-      <hr class="my-2">
-      <select class="form-select form-select-sm mb-2" id="fltMuni">
-        <option value="">{% trans "All municipalities" %}</option>
-        {% for m in municipalities %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}
-      </select>
-      <select class="form-select form-select-sm" id="fltStatus">
-        <option value="">{% trans "All statuses" %}</option>
-        {% for value, label in statuses %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
-      </select>
-      <div class="text-muted mt-2" id="shownCount"></div>
     </div>
 
     <div id="gisMap"></div>
+
+    <!-- Coordinate display -->
+    <div class="coord-display" id="coordDisplay">-8.5500, 125.5600</div>
 
     <div class="map-legend">
       <div class="fw-medium mb-1">{% trans "Projects" %}</div>
@@ -104,17 +305,179 @@
 (function () {
   const esc = s => String(s ?? '').replace(/[&<>"']/g,
       c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt = n => Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 });
 
-  const map = L.map('gisMap', { zoomSnap: 0.25 }).setView([-8.8, 125.9], 8);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 18, attribution: '&copy; OpenStreetMap contributors'
-  }).addTo(map);
+  /* ────────────────────────────────────────────────────────────
+     BASEMAPS — Climate-optimised tile layers
+     ──────────────────────────────────────────────────────────── */
+  const basemaps = {
+    '🛰️ Sentinel-2 Satellite': L.tileLayer(
+      'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2021_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg',
+      { attribution: '<a href="https://s2maps.eu">Sentinel-2 cloudless</a> by EOX — Copernicus Sentinel data',
+        maxZoom: 15 }),
+    '🗺️ Esri World Imagery': L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      { attribution: 'Tiles &copy; Esri — Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, GIS User Community',
+        maxZoom: 18 }),
+    '⛰️ Terrain (Topo)': L.tileLayer(
+      'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+      { attribution: '&copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)',
+        maxZoom: 17 }),
+    '🌑 Dark (Data Viz)': L.tileLayer(
+      'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+      { attribution: '&copy; <a href="https://carto.com/">CARTO</a> &copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>',
+        maxZoom: 20, subdomains: 'abcd' }),
+    '🛣️ Streets (OSM)': L.tileLayer(
+      'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19 }),
+  };
 
+  /* Restore preferred basemap from localStorage */
+  const savedBasemap = localStorage.getItem('ccmis_basemap') || '🛰️ Sentinel-2 Satellite';
+  const defaultBase = basemaps[savedBasemap] || basemaps['🛰️ Sentinel-2 Satellite'];
+
+  const map = L.map('gisMap', { zoomControl: false, zoomSnap: 0.25, layers: [defaultBase] }).setView([-8.8, 125.9], 8);
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+  /* Basemap switcher control (bottom-right) */
+  L.control.layers(basemaps, null, { position: 'bottomright', collapsed: true }).addTo(map);
+  map.on('baselayerchange', e => localStorage.setItem('ccmis_basemap', e.name));
+
+  /* ────────────────────────────────────────────────────────────
+     PROFESSIONAL MAP TOOLS
+     ──────────────────────────────────────────────────────────── */
+
+  /* Scale bar */
+  L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(map);
+
+  /* Mouse coordinates */
+  const coordEl = document.getElementById('coordDisplay');
+  map.on('mousemove', e => {
+    coordEl.textContent = `${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}`;
+  });
+
+  /* Home button control */
+  const HomeControl = L.Control.extend({
+    options: { position: 'bottomright' },
+    onAdd() {
+      const container = L.DomUtil.create('div', 'leaflet-bar');
+      const a = L.DomUtil.create('a', 'map-ctrl-btn', container);
+      a.href = '#';
+      a.title = '{% trans "Reset view" %}';
+      a.innerHTML = '<i class="bi bi-house"></i>';
+      L.DomEvent.on(a, 'click', e => { L.DomEvent.stop(e); map.flyTo([-8.8, 125.9], 8); });
+      L.DomEvent.disableClickPropagation(container);
+      return container;
+    }
+  });
+  new HomeControl().addTo(map);
+
+  /* Fullscreen toggle control */
+  const FsControl = L.Control.extend({
+    options: { position: 'bottomright' },
+    onAdd() {
+      const container = L.DomUtil.create('div', 'leaflet-bar');
+      const a = L.DomUtil.create('a', 'map-ctrl-btn', container);
+      a.href = '#';
+      a.title = '{% trans "Fullscreen" %}';
+      a.innerHTML = '<i class="bi bi-arrows-fullscreen"></i>';
+      L.DomEvent.on(a, 'click', e => {
+        L.DomEvent.stop(e);
+        const el = document.getElementById('mapWrap');
+        if (!document.fullscreenElement) el.requestFullscreen();
+        else document.exitFullscreen();
+      });
+      L.DomEvent.disableClickPropagation(container);
+      return container;
+    }
+  });
+  new FsControl().addTo(map);
+
+  /* ────────────────────────────────────────────────────────────
+     LOCAL SEARCH (Projects & Risk Zones)
+     ──────────────────────────────────────────────────────────── */
+  const geoInput = document.getElementById('geoInput');
+  const geoResults = document.getElementById('geoResults');
+
+  geoInput.addEventListener('input', () => {
+    const q = geoInput.value.trim().toLowerCase();
+    geoResults.innerHTML = '';
+    if (q.length < 2) { geoResults.classList.remove('show'); return; }
+
+    const matches = [];
+
+    // 1. Search Projects
+    if (projectsData && projectsData.features) {
+      projectsData.features.forEach(f => {
+        if (f.properties.title.toLowerCase().includes(q) || 
+           (f.properties.municipality_name && f.properties.municipality_name.toLowerCase().includes(q))) {
+          matches.push({
+            type: 'Project',
+            icon: '<i class="bi bi-pin-map-fill text-success me-2" style="font-size: 1.1em;"></i>',
+            title: f.properties.title,
+            sub: f.properties.municipality_name || '',
+            bounds: L.latLngBounds([ [f.geometry.coordinates[1], f.geometry.coordinates[0]] ]),
+            flyZoom: 15
+          });
+        }
+      });
+    }
+
+    // 2. Search Risk Zones
+    if (riskLayer) {
+      riskLayer.eachLayer(l => {
+        const f = l.feature;
+        if (f && f.properties && f.properties.name && f.properties.name.toLowerCase().includes(q)) {
+          matches.push({
+            type: 'Risk Zone',
+            icon: '<i class="bi bi-exclamation-triangle-fill text-danger me-2" style="font-size: 1.1em;"></i>',
+            title: f.properties.name,
+            sub: `${f.properties.risk_type} — ${f.properties.risk_level}`,
+            bounds: l.getBounds(),
+            flyZoom: null
+          });
+        }
+      });
+    }
+
+    if (!matches.length) { geoResults.classList.remove('show'); return; }
+
+    // Render top 8 results
+    matches.slice(0, 8).forEach(m => {
+      const div = document.createElement('div');
+      div.className = 'geo-item d-flex align-items-center';
+      div.innerHTML = `
+        <div>${m.icon}</div>
+        <div style="line-height: 1.2;">
+          <strong>${esc(m.title)}</strong><br>
+          <small class="text-muted" style="font-size: .75rem;">${esc(m.sub)}</small>
+        </div>
+      `;
+      div.onclick = () => {
+        if (m.bounds) {
+          if (m.flyZoom) map.flyToBounds(m.bounds, { maxZoom: m.flyZoom, padding: [40, 40] });
+          else map.flyToBounds(m.bounds, { padding: [40, 40] });
+        }
+        geoResults.classList.remove('show');
+        geoInput.value = m.title;
+      };
+      geoResults.appendChild(div);
+    });
+    
+    geoResults.classList.add('show');
+  });
+
+  geoInput.addEventListener('blur', () => setTimeout(() => geoResults.classList.remove('show'), 200));
+
+  /* ────────────────────────────────────────────────────────────
+     DATA LAYERS
+     ──────────────────────────────────────────────────────────── */
   const STATUS_COLOR = { ACTIVE: '#16a34a', PLANNED: '#0ea5e9', ON_HOLD: '#f59e0b', COMPLETED: '#64748b' };
-  const RISK_COLORS = { FLOOD: '#2563eb', LANDSLIDE: '#b45309', COASTAL: '#0891b2',
-                        FOREST_FIRE: '#dc2626', DROUGHT: '#ca8a04' };
+  const RISK_COLORS  = { FLOOD: '#2563eb', LANDSLIDE: '#b45309', COASTAL: '#0891b2',
+                         FOREST_FIRE: '#dc2626', DROUGHT: '#ca8a04' };
 
-  /* risk zones */
+  /* Risk zones */
   const riskLayer = L.geoJSON(null, {
     style: f => ({ color: RISK_COLORS[f.properties.risk_type] || '#666', weight: 1, fillOpacity: .2 }),
     onEachFeature: (f, l) => l.bindPopup(
@@ -123,7 +486,7 @@
   fetch('/api/risk-zones/map/', {credentials: 'same-origin'})
     .then(r => r.json()).then(d => riskLayer.addData(d)).catch(console.error);
 
-  /* municipal boundaries (off by default) */
+  /* Municipal boundaries (off by default) */
   const boundaryLayer = L.geoJSON(null, {
     style: { color: '#475569', weight: 1, fillOpacity: 0.02, dashArray: '4 3' },
     onEachFeature: (f, l) => l.bindTooltip(esc(f.properties.name), { sticky: true }),
@@ -131,7 +494,7 @@
   fetch('/manage/areas/boundaries/', {credentials: 'same-origin'})
     .then(r => r.json()).then(d => boundaryLayer.addData(d)).catch(console.error);
 
-  /* project markers */
+  /* Project markers */
   let projectsData = null;
   const projectLayer = L.featureGroup().addTo(map);
 
@@ -145,15 +508,18 @@
       if (muni && String(f.properties.municipality) !== muni) return;
       if (status && f.properties.status !== status) return;
       const [lng, lat] = f.geometry.coordinates;
-      L.circleMarker([lat, lng], {
+      const marker = L.circleMarker([lat, lng], {
         radius: 8, weight: 2, color: '#fff',
         fillColor: STATUS_COLOR[f.properties.status] || '#64748b', fillOpacity: .95,
-      }).bindPopup(
+      });
+      marker.feature = f;  /* store ref for buffer query click */
+      marker.bindPopup(
         `<strong>${esc(f.properties.title)}</strong><br>` +
         `${esc(f.properties.municipality_name || '')}<br>` +
-        `${f.properties.status} · $${Number(f.properties.budget_total).toLocaleString()}<br>` +
+        `${f.properties.status} · $${fmt(f.properties.budget_total)}<br>` +
         `<a href="/manage/projects/${f.id}/">{% trans "Open project" %}</a>`
-      ).addTo(projectLayer);
+      );
+      marker.addTo(projectLayer);
       shown++;
     });
     document.getElementById('shownCount').textContent =
@@ -170,7 +536,9 @@
     })
     .catch(console.error);
 
-  /* controls */
+  /* ────────────────────────────────────────────────────────────
+     LAYER & FILTER CONTROLS
+     ──────────────────────────────────────────────────────────── */
   const toggle = (el, layer) => el.addEventListener('change',
       e => e.target.checked ? layer.addTo(map) : map.removeLayer(layer));
   toggle(document.getElementById('lyrProjects'), projectLayer);
@@ -178,6 +546,302 @@
   toggle(document.getElementById('lyrBoundaries'), boundaryLayer);
   document.getElementById('fltMuni').addEventListener('change', renderProjects);
   document.getElementById('fltStatus').addEventListener('change', renderProjects);
+
+  /* ────────────────────────────────────────────────────────────
+     TABBED PANEL
+     ──────────────────────────────────────────────────────────── */
+  document.querySelectorAll('.panel-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const target = tab.dataset.tab;
+      document.getElementById('tabLayers').hidden = target !== 'layers';
+      document.getElementById('tabQuery').hidden   = target !== 'query';
+    });
+  });
+
+  /* ────────────────────────────────────────────────────────────
+     SPATIAL QUERY ENGINE
+     ──────────────────────────────────────────────────────────── */
+  const queryLayer = L.featureGroup().addTo(map);
+  let clickMode = null;           /* 'proximity' | 'buffer' */
+  let selectedLatLng = null;
+  let selectedProjectId = null;
+
+  const qType = document.getElementById('queryType');
+  const qForms = { proximity: 'qfProximity', risk_exposure: 'qfRiskExposure',
+                   municipality: 'qfMunicipality', buffer: 'qfBuffer' };
+
+  /* Show / hide dynamic forms */
+  qType.addEventListener('change', () => {
+    Object.values(qForms).forEach(id => document.getElementById(id).hidden = true);
+    const f = qForms[qType.value];
+    if (f) {
+      document.getElementById(f).hidden = false;
+      document.getElementById('queryActions').hidden = false;
+    } else {
+      document.getElementById('queryActions').hidden = true;
+    }
+    clearQuery();
+  });
+
+  /* Radius sliders */
+  document.getElementById('radiusSlider').addEventListener('input', e => {
+    document.getElementById('radiusVal').textContent = e.target.value;
+  });
+  document.getElementById('bufferSlider').addEventListener('input', e => {
+    document.getElementById('bufferVal').textContent = e.target.value;
+  });
+
+  /* Click-to-set-point mode — Proximity */
+  document.getElementById('btnSetPoint').addEventListener('click', () => {
+    clickMode = 'proximity';
+    document.getElementById('mapWrap').classList.add('map-crosshair');
+    document.getElementById('btnSetPoint').innerHTML =
+      '<i class="bi bi-cursor me-1"></i>{% trans "Click on the map now…" %}';
+  });
+
+  /* Click-to-set-project mode — Buffer */
+  document.getElementById('btnSetProject').addEventListener('click', () => {
+    clickMode = 'buffer';
+    document.getElementById('mapWrap').classList.add('map-crosshair');
+    document.getElementById('btnSetProject').innerHTML =
+      '<i class="bi bi-cursor me-1"></i>{% trans "Click a project marker…" %}';
+  });
+
+  /* Map click handler */
+  map.on('click', e => {
+    if (clickMode === 'proximity') {
+      selectedLatLng = e.latlng;
+      document.getElementById('selectedPoint').hidden = false;
+      document.getElementById('selectedPoint').innerHTML =
+        `<i class="bi bi-geo-alt-fill text-primary"></i> ${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}`;
+      document.getElementById('mapWrap').classList.remove('map-crosshair');
+      document.getElementById('btnSetPoint').innerHTML =
+        '<i class="bi bi-crosshair me-1"></i>{% trans "Click map to set point" %}';
+      clickMode = null;
+      queryLayer.clearLayers();
+      L.marker(e.latlng, { icon: L.divIcon({
+        className: '', html: '<div style="width:14px;height:14px;background:#6366f1;border:3px solid #fff;border-radius:50%;box-shadow:0 0 8px rgba(99,102,241,.5)"></div>'
+      })}).addTo(queryLayer);
+    }
+  });
+
+  /* Project marker click handler for buffer mode */
+  projectLayer.on('click', e => {
+    if (clickMode === 'buffer' && e.layer.feature) {
+      selectedProjectId = e.layer.feature.id;
+      document.getElementById('selectedProject').hidden = false;
+      document.getElementById('selectedProject').innerHTML =
+        `<i class="bi bi-geo-fill text-primary"></i> ${esc(e.layer.feature.properties.title)}`;
+      document.getElementById('mapWrap').classList.remove('map-crosshair');
+      document.getElementById('btnSetProject').innerHTML =
+        '<i class="bi bi-geo me-1"></i>{% trans "Click a project marker" %}';
+      clickMode = null;
+      queryLayer.clearLayers();
+      const coords = e.layer.feature.geometry.coordinates;
+      L.marker([coords[1], coords[0]], { icon: L.divIcon({
+        className: '', html: '<div style="width:14px;height:14px;background:#6366f1;border:3px solid #fff;border-radius:50%;box-shadow:0 0 8px rgba(99,102,241,.5)"></div>'
+      })}).addTo(queryLayer);
+    }
+  });
+
+  /* Run / Clear / Loading helpers */
+  function showLoading(on) {
+    document.getElementById('queryLoading').hidden = !on;
+    document.getElementById('btnRunQuery').disabled = on;
+  }
+  function showResult(title, html) {
+    const el = document.getElementById('queryResult');
+    el.hidden = false;
+    document.getElementById('qrTitle').textContent = title;
+    document.getElementById('qrBody').innerHTML = html;
+  }
+  function clearQuery() {
+    queryLayer.clearLayers();
+    document.getElementById('queryResult').hidden = true;
+    document.getElementById('queryLoading').hidden = true;
+    selectedLatLng = null;
+    selectedProjectId = null;
+    document.getElementById('selectedPoint').hidden = true;
+    document.getElementById('selectedProject').hidden = true;
+    document.getElementById('mapWrap').classList.remove('map-crosshair');
+    clickMode = null;
+  }
+
+  document.getElementById('btnRunQuery').addEventListener('click', runQuery);
+  document.getElementById('btnClearQuery').addEventListener('click', clearQuery);
+
+  async function runQuery() {
+    const type = qType.value;
+    if (!type) return;
+    showLoading(true);
+    queryLayer.clearLayers();
+    document.getElementById('queryResult').hidden = true;
+    try {
+      if (type === 'proximity')      await queryProximity();
+      else if (type === 'risk_exposure') await queryRiskExposure();
+      else if (type === 'municipality')  await queryMunicipality();
+      else if (type === 'buffer')        await queryBuffer();
+    } catch (err) {
+      console.error(err);
+      showResult('{% trans "Error" %}', `<div class="text-danger" style="font-size:.82rem">${esc(err.message)}</div>`);
+    } finally {
+      showLoading(false);
+    }
+  }
+
+  /* ── Proximity Search ──────────────────────────────────── */
+  async function queryProximity() {
+    if (!selectedLatLng) throw new Error('{% trans "Click the map first to set a center point." %}');
+    const radius = document.getElementById('radiusSlider').value * 1000;
+    const url = `/api/projects/nearby/?lat=${selectedLatLng.lat}&lng=${selectedLatLng.lng}&radius=${radius}`;
+    const data = await fetch(url, { credentials: 'same-origin' }).then(r => r.json());
+    const projects = Array.isArray(data) ? data : (data.results || []);
+    queryLayer.clearLayers();
+
+    /* Radius circle */
+    L.circle(selectedLatLng, { radius, color: '#6366f1', weight: 2, fillOpacity: .08, dashArray: '6 4' }).addTo(queryLayer);
+    /* Center marker */
+    L.marker(selectedLatLng, { icon: L.divIcon({
+      className: '', html: '<div style="width:14px;height:14px;background:#6366f1;border:3px solid #fff;border-radius:50%;box-shadow:0 0 8px rgba(99,102,241,.5)"></div>'
+    })}).addTo(queryLayer);
+
+    projects.forEach(p => {
+      if (p.location && p.location.coordinates) {
+        const [lng, lat] = p.location.coordinates;
+        L.circleMarker([lat, lng], {
+          radius: 10, weight: 3, color: '#6366f1', fillColor: '#818cf8', fillOpacity: .8,
+          className: 'query-marker',
+        }).bindPopup(`<strong>${esc(p.title)}</strong><br>${p.status} · $${fmt(p.budget_total)}`)
+         .addTo(queryLayer);
+      }
+    });
+
+    if (queryLayer.getLayers().length > 1)
+      map.flyToBounds(queryLayer.getBounds(), { padding: [60, 60] });
+
+    showResult('{% trans "Proximity Results" %}',
+      `<div class="qr-stat"><span>{% trans "Projects found" %}</span><span class="qr-val">${projects.length}</span></div>` +
+      `<div class="qr-stat"><span>{% trans "Radius" %}</span><span class="qr-val">${radius/1000} km</span></div>`
+    );
+  }
+
+  /* ── Risk Exposure ─────────────────────────────────────── */
+  async function queryRiskExposure() {
+    const riskType = document.getElementById('qRiskType').value;
+    const riskLevel = document.getElementById('qRiskLevel').value;
+    const params = new URLSearchParams();
+    if (riskType)  params.set('risk_type', riskType);
+    if (riskLevel) params.set('risk_level', riskLevel);
+
+    const data = await fetch(`/api/projects/risk-exposure/?${params}`, { credentials: 'same-origin' }).then(r => r.json());
+    queryLayer.clearLayers();
+
+    const features = data.features || [];
+    features.forEach(f => {
+      const [lng, lat] = f.geometry.coordinates;
+      L.circleMarker([lat, lng], {
+        radius: 10, weight: 3, color: '#ef4444', fillColor: '#fca5a5', fillOpacity: .85,
+        className: 'query-marker',
+      }).bindPopup(
+        `<strong>${esc(f.properties.title)}</strong><br>${f.properties.status} · $${fmt(f.properties.budget_total)}`
+      ).addTo(queryLayer);
+    });
+
+    if (queryLayer.getLayers().length)
+      map.flyToBounds(queryLayer.getBounds(), { padding: [60, 60] });
+
+    const meta = data.meta || {};
+    showResult('{% trans "Risk Exposure Results" %}',
+      `<div class="qr-stat"><span>{% trans "Exposed projects" %}</span><span class="qr-val">${meta.count ?? features.length}</span></div>` +
+      `<div class="qr-stat"><span>{% trans "Total budget at risk" %}</span><span class="qr-val text-danger">$${fmt(meta.total_budget ?? 0)}</span></div>` +
+      (riskType  ? `<div class="qr-stat"><span>{% trans "Hazard type" %}</span><span class="qr-val">${riskType}</span></div>` : '') +
+      (riskLevel ? `<div class="qr-stat"><span>{% trans "Risk level" %}</span><span class="qr-val">${riskLevel}</span></div>` : '')
+    );
+  }
+
+  /* ── Municipality Summary ──────────────────────────────── */
+  async function queryMunicipality() {
+    const muniId = document.getElementById('qMuni').value;
+    if (!muniId) throw new Error('{% trans "Select a municipality first." %}');
+
+    const [data, zoneData] = await Promise.all([
+      fetch(`/api/municipalities/${muniId}/risk-summary/`, { credentials: 'same-origin' }).then(r => r.json()),
+      fetch(`/api/risk-zones/summary/?municipality=${muniId}`, { credentials: 'same-origin' }).then(r => r.json()),
+    ]);
+    queryLayer.clearLayers();
+
+    let statusHtml = '';
+    (data.by_status || []).forEach(s => {
+      statusHtml += `<div class="qr-stat"><span>${s.status}</span><span class="qr-val">${s.count}</span></div>`;
+    });
+    let typeHtml = '';
+    (zoneData.by_type || []).forEach(t => {
+      typeHtml += `<div class="qr-stat"><span>${t.risk_type}</span><span class="qr-val">${t.count} zones</span></div>`;
+    });
+
+    showResult(data.municipality?.name || '{% trans "Municipality" %}',
+      `<div class="qr-stat"><span>{% trans "Total projects" %}</span><span class="qr-val">${data.project_count}</span></div>` +
+      `<div class="qr-stat"><span>{% trans "At-risk projects" %}</span><span class="qr-val text-danger">${data.at_risk_count}</span></div>` +
+      `<div class="qr-stat"><span>{% trans "Allocated" %}</span><span class="qr-val">$${fmt(data.budget?.allocated ?? 0)}</span></div>` +
+      `<div class="qr-stat"><span>{% trans "Spent" %}</span><span class="qr-val">$${fmt(data.budget?.spent ?? 0)}</span></div>` +
+      `<hr class="my-1">` +
+      `<div class="fw-semibold mb-1" style="font-size:.78rem">{% trans "By Status" %}</div>` + statusHtml +
+      `<hr class="my-1">` +
+      `<div class="fw-semibold mb-1" style="font-size:.78rem">{% trans "Risk Zones" %}</div>` +
+      `<div class="qr-stat"><span>{% trans "Total zones" %}</span><span class="qr-val">${zoneData.total_zones}</span></div>` +
+      typeHtml +
+      `<div class="qr-stat"><span>{% trans "Exposed projects" %}</span><span class="qr-val text-danger">${zoneData.exposed_projects}</span></div>` +
+      `<div class="qr-stat"><span>{% trans "Budget exposed" %}</span><span class="qr-val">$${fmt(zoneData.budget?.allocated ?? 0)}</span></div>`
+    );
+  }
+
+  /* ── Buffer Analysis ───────────────────────────────────── */
+  async function queryBuffer() {
+    if (!selectedProjectId) throw new Error('{% trans "Click a project marker first." %}');
+    const radius = document.getElementById('bufferSlider').value * 1000;
+    const data = await fetch(`/api/projects/${selectedProjectId}/buffer/?radius=${radius}`, { credentials: 'same-origin' }).then(r => r.json());
+    queryLayer.clearLayers();
+
+    /* Buffer polygon */
+    if (data.buffer) {
+      L.geoJSON(data.buffer, {
+        style: { color: '#6366f1', weight: 2, fillOpacity: .08, dashArray: '6 4' },
+      }).addTo(queryLayer);
+    }
+    /* Intersecting risk zones */
+    if (data.risk_zones && data.risk_zones.features) {
+      L.geoJSON(data.risk_zones, {
+        style: f => ({ color: RISK_COLORS[f.properties.risk_type] || '#666',
+                       weight: 2, fillOpacity: .3, dashArray: '3 3' }),
+        onEachFeature: (f, l) => l.bindPopup(
+          `<strong>${esc(f.properties.name)}</strong><br>${f.properties.risk_type} — ${f.properties.risk_level}`),
+      }).addTo(queryLayer);
+    }
+    /* Nearby projects */
+    if (data.projects && data.projects.features) {
+      data.projects.features.forEach(f => {
+        const [lng, lat] = f.geometry.coordinates;
+        L.circleMarker([lat, lng], {
+          radius: 10, weight: 3, color: '#6366f1', fillColor: '#818cf8', fillOpacity: .8,
+          className: 'query-marker',
+        }).bindPopup(`<strong>${esc(f.properties.title)}</strong><br>${f.properties.status}`)
+         .addTo(queryLayer);
+      });
+    }
+
+    if (queryLayer.getLayers().length)
+      map.flyToBounds(queryLayer.getBounds(), { padding: [60, 60] });
+
+    const meta = data.meta || {};
+    showResult('{% trans "Buffer Analysis" %}',
+      `<div class="qr-stat"><span>{% trans "Radius" %}</span><span class="qr-val">${meta.radius_m ? meta.radius_m/1000 : radius/1000} km</span></div>` +
+      `<div class="qr-stat"><span>{% trans "Risk zones intersecting" %}</span><span class="qr-val text-danger">${meta.risk_zone_count ?? 0}</span></div>` +
+      `<div class="qr-stat"><span>{% trans "Nearby projects" %}</span><span class="qr-val">${meta.nearby_project_count ?? 0}</span></div>`
+    );
+  }
+
 })();
 </script>
 {% endblock %}

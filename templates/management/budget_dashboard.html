@@ -1,74 +1,168 @@
 {% extends "management/base.html" %}
 {% load i18n humanize %}
 {% block title %}{% trans "Budget Dashboard" %} — CCMIS{% endblock %}
+{% block extra_head %}
+<style>
+  .kpi-chip {
+      border: none;
+      border-radius: 1rem;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.03), 0 10px 15px rgba(0,0,0,0.02);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      background: #fff;
+  }
+  .kpi-chip:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 15px rgba(0,0,0,0.05), 0 15px 25px rgba(0,0,0,0.03);
+  }
+  .stat-card-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+  }
+  .stat-card-icon.primary { background: rgba(13, 110, 253, 0.1); color: #0d6efd; }
+  .stat-card-icon.success { background: rgba(25, 135, 84, 0.1); color: #198754; }
+  .stat-card-icon.warning { background: rgba(255, 193, 7, 0.15); color: #ffc107; }
+  .stat-card-icon.info { background: rgba(13, 202, 240, 0.1); color: #0dcaf0; }
+  .stat-card-icon.danger { background: rgba(220, 53, 69, 0.1); color: #dc3545; }
+  
+  .progress-thin { height: 6px; border-radius: 1rem; overflow: hidden; background-color: #e9ecef; }
+  .progress-thin .progress-bar { border-radius: 1rem; }
+  
+  .table-custom {
+      border-collapse: separate;
+      border-spacing: 0;
+  }
+  .table-custom th {
+      border-bottom-width: 1px;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      color: #6c757d;
+      padding: 1rem;
+      background-color: #f8f9fa;
+  }
+  .table-custom th:first-child { border-top-left-radius: 0.5rem; }
+  .table-custom th:last-child { border-top-right-radius: 0.5rem; }
+  .table-custom td {
+      padding: 1rem;
+      vertical-align: middle;
+      border-bottom: 1px solid #f0f2f5;
+  }
+  .table-custom tbody tr { transition: background-color 0.15s ease; }
+  .table-custom tbody tr:hover { background-color: #f8f9fa; }
+  
+  .chart-card {
+      border: none;
+      border-radius: 1rem;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+  }
+  .chart-card-header {
+      background: #fff;
+      border-bottom: 1px solid #f0f2f5;
+      padding: 1.25rem 1.5rem;
+      border-top-left-radius: 1rem;
+      border-top-right-radius: 1rem;
+  }
+</style>
+{% endblock %}
 {% block content %}
 
-{% if user.is_admin_role or user.is_auditor %}
-  {% url 'management:report-budget' as report_url %}
-  {% include "management/_page_header.html" with page_title=_("Budget Dashboard") header_action_url=report_url header_action_label=_("Utilization report") %}
-{% else %}
-  {% include "management/_page_header.html" with page_title=_("Budget Dashboard") %}
-{% endif %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1 fw-bold">{% trans "Budget Dashboard" %}</h1>
+        <p class="text-muted mb-0">{% trans "Overview of national climate finance and expenditures." %}</p>
+    </div>
+    {% if user.is_admin_role or user.is_auditor %}
+    <div>
+        <a href="{% url 'management:report-budget' %}" class="btn btn-outline-secondary rounded-pill px-4 py-2 shadow-sm d-flex align-items-center bg-white">
+            <i class="bi bi-file-earmark-bar-graph me-2 text-primary"></i>{% trans "Utilization Report" %}
+        </a>
+    </div>
+    {% endif %}
+</div>
 
 <!-- Stats Row -->
-<div class="dashboard-grid dashboard-grid-4">
-  <div class="card widget-stat">
-    <div class="widget-stat-header">
-      <div>
-        <div class="widget-stat-value">${{ kpi_allocated|floatformat:0|intcomma }}</div>
-        <div class="widget-stat-label">{% trans "National Climate Budget" %}</div>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-chip h-100">
+      <div class="card-body p-4 d-flex flex-column gap-3">
+        <div class="d-flex align-items-center justify-content-between">
+          <div class="stat-card-icon primary"><i class="bi bi-bank"></i></div>
+          <div class="badge bg-light text-secondary rounded-pill border"><i class="bi bi-globe-americas me-1"></i>{% trans "Total committed" %}</div>
+        </div>
+        <div>
+            <div class="text-muted small fw-bold text-uppercase tracking-wide mb-1">{% trans "National Climate Budget" %}</div>
+            <div class="h3 mb-0 fw-bold text-dark">${{ kpi_allocated|floatformat:0|intcomma }}</div>
+        </div>
       </div>
-      <div class="widget-stat-icon primary"><i class="bi bi-bank"></i></div>
     </div>
-    <div class="widget-stat-change neutral"><i class="bi bi-globe-americas"></i> {% trans "total committed" %}</div>
   </div>
-  <div class="card widget-stat">
-    <div class="widget-stat-header">
-      <div>
-        <div class="widget-stat-value">${{ kpi_spent|floatformat:0|intcomma }}</div>
-        <div class="widget-stat-label">{% trans "Disbursed" %}</div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-chip h-100">
+      <div class="card-body p-4 d-flex flex-column gap-3">
+        <div class="d-flex align-items-center justify-content-between">
+          <div class="stat-card-icon success"><i class="bi bi-cash-stack"></i></div>
+          <div class="badge bg-success bg-opacity-10 text-success border-success border-opacity-25 rounded-pill border"><i class="bi bi-arrow-up me-1"></i>{% trans "Reported exp." %}</div>
+        </div>
+        <div>
+            <div class="text-muted small fw-bold text-uppercase tracking-wide mb-1">{% trans "Disbursed" %}</div>
+            <div class="h3 mb-0 fw-bold text-dark">${{ kpi_spent|floatformat:0|intcomma }}</div>
+        </div>
       </div>
-      <div class="widget-stat-icon success"><i class="bi bi-cash-stack"></i></div>
     </div>
-    <div class="widget-stat-change positive"><i class="bi bi-arrow-up"></i> {% trans "reported expenditure" %}</div>
   </div>
-  <div class="card widget-stat">
-    <div class="widget-stat-header">
-      <div>
-        <div class="widget-stat-value">{{ kpi_utilization }}%</div>
-        <div class="widget-stat-label">{% trans "Utilization" %}</div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-chip h-100">
+      <div class="card-body p-4 d-flex flex-column gap-3">
+        <div class="d-flex align-items-center justify-content-between">
+          <div class="stat-card-icon info"><i class="bi bi-speedometer2"></i></div>
+          <div class="badge bg-light text-secondary rounded-pill border"><i class="bi bi-graph-up me-1"></i>{% trans "Spent vs alloc" %}</div>
+        </div>
+        <div>
+            <div class="text-muted small fw-bold text-uppercase tracking-wide mb-1">{% trans "Utilization" %}</div>
+            <div class="h3 mb-0 fw-bold text-dark">{{ kpi_utilization }}%</div>
+        </div>
       </div>
-      <div class="widget-stat-icon warning"><i class="bi bi-speedometer2"></i></div>
     </div>
-    <div class="widget-stat-change neutral"><i class="bi bi-graph-up"></i> {% trans "spent vs allocated" %}</div>
   </div>
-  <div class="card widget-stat">
-    <div class="widget-stat-header">
-      <div>
-        <div class="widget-stat-value">{{ kpi_funders }}</div>
-        <div class="widget-stat-label">{% trans "Funding Partners" %}</div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-chip h-100">
+      <div class="card-body p-4 d-flex flex-column gap-3">
+        <div class="d-flex align-items-center justify-content-between">
+          <div class="stat-card-icon danger"><i class="bi bi-people"></i></div>
+          <div class="badge bg-light text-secondary rounded-pill border"><i class="bi bi-bank me-1"></i>{% trans "Active commitments" %}</div>
+        </div>
+        <div>
+            <div class="text-muted small fw-bold text-uppercase tracking-wide mb-1">{% trans "Funding Partners" %}</div>
+            <div class="h3 mb-0 fw-bold text-dark">{{ kpi_funders }}</div>
+        </div>
       </div>
-      <div class="widget-stat-icon danger"><i class="bi bi-people"></i></div>
     </div>
-    <div class="widget-stat-change neutral"><i class="bi bi-bank"></i> {% trans "with active commitments" %}</div>
   </div>
 </div>
 
 <!-- Spending vs allocation -->
-<div class="row g-4 mb-4 mt-0">
+<div class="row g-4 mb-4">
   <div class="col-12 col-xl-8">
-    <div class="card h-100">
-      <div class="card-header d-flex justify-content-between align-items-center">
-        <h5 class="card-title mb-0">{% trans "Budget per municipality (USD)" %}</h5>
-        <a href="{% url 'management:area-list' %}" class="btn btn-sm btn-link">{% trans "Map view" %}</a>
+    <div class="card chart-card h-100">
+      <div class="chart-card-header d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold text-dark mb-0 fs-6">{% trans "Budget per municipality (USD)" %}</h5>
+        <a href="{% url 'management:area-list' %}" class="btn btn-sm btn-light border rounded-pill px-3 text-secondary d-flex align-items-center">
+            <i class="bi bi-geo-alt me-1"></i>{% trans "Map view" %}
+        </a>
       </div>
-      <div class="card-body"><canvas id="muniChart" height="120"></canvas></div>
+      <div class="card-body p-4"><canvas id="muniChart" height="120"></canvas></div>
     </div>
   </div>
   <div class="col-12 col-xl-4">
-    <div class="card h-100">
-      <div class="card-header"><h5 class="card-title mb-0">{% trans "By funding source" %}</h5></div>
-      <div class="card-body d-flex align-items-center justify-content-center">
+    <div class="card chart-card h-100">
+      <div class="chart-card-header"><h5 class="fw-bold text-dark mb-0 fs-6">{% trans "By funding source" %}</h5></div>
+      <div class="card-body p-4 d-flex align-items-center justify-content-center">
         <canvas id="sourceChart" style="max-height:230px;"></canvas>
       </div>
     </div>
@@ -77,57 +171,75 @@
 
 <div class="row g-4 mb-4">
   <div class="col-12 col-xl-6">
-    <div class="card h-100">
-      <div class="card-header d-flex justify-content-between align-items-center">
-        <h5 class="card-title mb-0">{% trans "By donor organization (USD)" %}</h5>
-        <a href="{% url 'management:funder-list' %}" class="btn btn-sm btn-link">{% trans "Partners" %}</a>
+    <div class="card chart-card h-100">
+      <div class="chart-card-header d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold text-dark mb-0 fs-6">{% trans "By donor organization (USD)" %}</h5>
+        <a href="{% url 'management:funder-list' %}" class="btn btn-sm btn-light border rounded-pill px-3 text-secondary d-flex align-items-center">
+            <i class="bi bi-bank me-1"></i>{% trans "Partners" %}
+        </a>
       </div>
-      <div class="card-body"><canvas id="orgChart" height="180"></canvas></div>
+      <div class="card-body p-4"><canvas id="orgChart" height="180"></canvas></div>
     </div>
   </div>
   <div class="col-12 col-xl-6">
-    <div class="card h-100">
-      <div class="card-header"><h5 class="card-title mb-0">{% trans "Spending vs allocation by fiscal year" %}</h5></div>
-      <div class="card-body"><canvas id="fyChart" height="180"></canvas></div>
+    <div class="card chart-card h-100">
+      <div class="chart-card-header"><h5 class="fw-bold text-dark mb-0 fs-6">{% trans "Spending vs allocation by fiscal year" %}</h5></div>
+      <div class="card-body p-4"><canvas id="fyChart" height="180"></canvas></div>
     </div>
   </div>
 </div>
 
 <!-- Top projects -->
-<div class="card">
-  <div class="card-header d-flex justify-content-between align-items-center">
-    <h5 class="card-title mb-0">{% trans "Largest projects by budget" %}</h5>
-    <a href="{% url 'management:report-budget' %}" class="btn btn-sm btn-link">{% trans "Utilization report" %}</a>
+<div class="card border-0 shadow-sm" style="border-radius: 1rem; overflow: hidden;">
+  <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4 d-flex justify-content-between align-items-center">
+    <h5 class="fw-bold text-dark mb-0 fs-5">{% trans "Largest projects by budget" %}</h5>
+    <a href="{% url 'management:report-budget' %}" class="btn btn-sm btn-light border rounded-pill px-3 text-secondary d-flex align-items-center shadow-sm">
+        <i class="bi bi-file-earmark-bar-graph me-1"></i>{% trans "Utilization report" %}
+    </a>
   </div>
-  <div class="table-responsive">
-    <table class="table align-middle table-hover mb-0">
-      <thead><tr>
-        <th>{% trans "Project" %}</th><th>{% trans "Municipality" %}</th>
-        <th class="text-end">{% trans "Budget (USD)" %}</th>
-        <th style="min-width:160px;">{% trans "Utilization" %}</th>
-        <th>{% trans "Funders" %}</th>
-      </tr></thead>
-      <tbody>
-        {% for p in top_projects %}
-        <tr>
-          <td><a class="fw-medium text-decoration-none" href="{% url 'management:project-detail' p.pk %}">{{ p.title|truncatechars:44 }}</a></td>
-          <td>{{ p.municipality.name }}</td>
-          <td class="text-end">${{ p.budget_total|floatformat:0|intcomma }}</td>
-          <td>
-            {% if p.utilization_percent is not None %}
-              <div class="d-flex align-items-center gap-2">
-                <div class="progress flex-grow-1" style="height:8px;">
-                  <div class="progress-bar bg-info" style="width: {{ p.utilization_percent }}%"></div>
+  <div class="card-body p-0 mt-3">
+    <div class="table-responsive">
+      <table class="table table-custom align-middle mb-0">
+        <thead><tr>
+          <th class="ps-4">{% trans "Project" %}</th>
+          <th>{% trans "Municipality" %}</th>
+          <th class="text-end">{% trans "Budget (USD)" %}</th>
+          <th style="min-width:200px;">{% trans "Utilization" %}</th>
+          <th class="pe-4">{% trans "Funders" %}</th>
+        </tr></thead>
+        <tbody>
+          {% for p in top_projects %}
+          <tr>
+            <td class="ps-4"><a class="fw-bold text-dark text-decoration-none lh-sm" style="transition: color 0.2s;" href="{% url 'management:project-detail' p.pk %}">{{ p.title|truncatechars:44 }}</a></td>
+            <td><span class="text-secondary d-flex align-items-center"><i class="bi bi-geo-alt me-1 text-muted"></i>{{ p.municipality.name }}</span></td>
+            <td class="text-end fw-bold text-success">${{ p.budget_total|floatformat:0|intcomma }}</td>
+            <td>
+              {% if p.utilization_percent is not None %}
+                <div class="w-100 pe-3">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <small class="text-muted fw-medium" style="font-size: 0.7rem; text-transform: uppercase;">{% trans "Utilization" %}</small>
+                    <small class="fw-bold text-info">{{ p.utilization_percent }}%</small>
+                  </div>
+                  <div class="progress progress-thin shadow-sm">
+                    <div class="progress-bar bg-info" style="width: {{ p.utilization_percent }}%"></div>
+                  </div>
                 </div>
-                <small class="text-muted">{{ p.utilization_percent }}%</small>
-              </div>
-            {% else %}<span class="text-muted small">—</span>{% endif %}
-          </td>
-          <td>{% for f in p.funders %}<span class="badge text-bg-light border">{{ f }}</span>{% empty %}<span class="text-muted small">—</span>{% endfor %}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+              {% else %}<span class="text-muted small fst-italic">—</span>{% endif %}
+            </td>
+            <td class="pe-4">
+                <div class="d-flex flex-wrap gap-1">
+                {% for f in p.funders %}
+                    <span class="badge bg-light text-secondary border px-2 py-1">{{ f }}</span>
+                {% empty %}
+                    <span class="text-muted small fst-italic">—</span>
+                {% endfor %}
+                </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 

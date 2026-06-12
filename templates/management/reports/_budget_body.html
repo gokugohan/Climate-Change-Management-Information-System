@@ -1,30 +1,110 @@
 {% load i18n humanize %}
-{% if data.year %}<p class="text-muted small">{% trans "Fiscal year" %}: {{ data.year }}</p>{% endif %}
-<table class="table">
+{% if data.year %}
+<div class="px-4 py-3 bg-light border-bottom d-flex align-items-center">
+    <i class="bi bi-calendar3 me-2 text-primary"></i>
+    <span class="text-muted small fw-bold text-uppercase tracking-wide">{% trans "Fiscal year" %}: <span class="text-dark fs-6">{{ data.year }}</span></span>
+</div>
+{% endif %}
+
+<table class="table table-custom align-middle mb-0 w-100">
   <thead><tr>
-    <th>{% trans "Project" %}</th><th>{% trans "Municipality" %}</th><th>FY</th>
+    <th class="ps-4">{% trans "Project" %}</th>
+    <th>{% trans "Municipality" %}</th>
+    <th>{% trans "FY" %}</th>
     <th>{% trans "Funder" %}</th>
     <th class="text-end">{% trans "Allocated (USD)" %}</th>
     <th class="text-end">{% trans "Spent (USD)" %}</th>
-    <th class="text-end">{% trans "Utilization" %}</th>
+    <th style="min-width:200px;" class="pe-4">{% trans "Utilization" %}</th>
   </tr></thead>
   <tbody>
     {% for r in data.rows %}
       <tr>
-        <td>{{ r.project|truncatechars:42 }}</td>
-        <td>{{ r.municipality }}</td>
-        <td>{{ r.fiscal_year }}</td>
-        <td>{{ r.funder }}</td>
-        <td class="text-end">${{ r.allocated|floatformat:0|intcomma }}</td>
-        <td class="text-end">${{ r.spent|floatformat:0|intcomma }}</td>
-        <td class="text-end">{% if r.utilization is not None %}{{ r.utilization }}%{% else %}—{% endif %}</td>
+        <td class="ps-4">
+            {% if r.project_id %}
+            <a class="fw-bold text-dark text-decoration-none lh-sm hover-underline" href="{% url 'management:project-detail' r.project_id %}">{{ r.project|truncatechars:42 }}</a>
+            {% else %}
+            <span class="fw-bold text-dark lh-sm">{{ r.project|truncatechars:42 }}</span>
+            {% endif %}
+        </td>
+        <td><span class="text-secondary d-flex align-items-center"><i class="bi bi-geo-alt me-1 text-muted"></i>{{ r.municipality }}</span></td>
+        <td><span class="badge bg-light text-dark border">{{ r.fiscal_year }}</span></td>
+        <td><span class="badge bg-light text-secondary border px-2 py-1">{{ r.funder }}</span></td>
+        <td class="text-end fw-bold text-dark">${{ r.allocated|floatformat:0|intcomma }}</td>
+        <td class="text-end fw-medium text-secondary">${{ r.spent|floatformat:0|intcomma }}</td>
+        <td class="pe-4">
+            {% if r.utilization is not None %}
+            <div class="w-100">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <small class="text-muted fw-medium" style="font-size: 0.7rem; text-transform: uppercase;">{% trans "Utilization" %}</small>
+                <small class="fw-bold text-info">{{ r.utilization }}%</small>
+              </div>
+              <div class="progress progress-thin shadow-sm">
+                <div class="progress-bar bg-info" style="width: {{ r.utilization }}%"></div>
+              </div>
+            </div>
+            {% else %}<span class="text-muted small fst-italic">—</span>{% endif %}
+        </td>
       </tr>
-    {% empty %}<tr><td colspan="7" class="text-muted">{% trans "No budget lines." %}</td></tr>{% endfor %}
+    {% empty %}<tr><td colspan="7" class="py-5 text-center text-muted">
+        <div class="empty-state d-flex flex-column align-items-center justify-content-center">
+            <div class="bg-light rounded-circle d-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px;">
+                <i class="bi bi-file-earmark-x fs-3 text-secondary"></i>
+            </div>
+            <div class="fw-bold text-dark fs-5 mb-1">{% trans "No budget lines found." %}</div>
+        </div>
+    </td></tr>{% endfor %}
   </tbody>
-  <tfoot><tr class="total">
-    <td colspan="4">{% trans "Total" %}</td>
-    <td class="text-end">${{ data.total_allocated|floatformat:0|intcomma }}</td>
-    <td class="text-end">${{ data.total_spent|floatformat:0|intcomma }}</td>
-    <td class="text-end">{% if data.total_utilization is not None %}{{ data.total_utilization }}%{% else %}—{% endif %}</td>
+  <tfoot><tr class="total bg-light">
+    <td colspan="4" class="ps-4 text-uppercase tracking-wide text-secondary">{% trans "Total" %}</td>
+    <td class="text-end fw-bold text-dark fs-5">${{ data.total_allocated|floatformat:0|intcomma }}</td>
+    <td class="text-end fw-bold text-success fs-5">${{ data.total_spent|floatformat:0|intcomma }}</td>
+    <td class="pe-4">
+        {% if data.total_utilization is not None %}
+        <div class="w-100">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <small class="text-muted fw-medium" style="font-size: 0.7rem; text-transform: uppercase;">{% trans "Overall Utilization" %}</small>
+            <small class="fw-bold text-primary fs-6">{{ data.total_utilization }}%</small>
+          </div>
+          <div class="progress progress-thin shadow-sm">
+            <div class="progress-bar bg-primary" style="width: {{ data.total_utilization }}%"></div>
+          </div>
+        </div>
+        {% else %}<span class="text-muted small fst-italic">—</span>{% endif %}
+    </td>
   </tr></tfoot>
 </table>
+
+{% if page_obj and page_obj.has_other_pages %}
+<div class="px-4 py-3 border-top d-flex flex-column flex-md-row justify-content-between align-items-center bg-white gap-3">
+    <div class="text-muted small">
+        {% trans "Showing" %} <span class="fw-bold text-dark">{{ page_obj.start_index }}</span> {% trans "to" %} <span class="fw-bold text-dark">{{ page_obj.end_index }}</span> {% trans "of" %} <span class="fw-bold text-dark">{{ page_obj.paginator.count }}</span> {% trans "entries" %}
+    </div>
+    <nav aria-label="Page navigation">
+        <ul class="pagination pagination-sm mb-0">
+            {% if page_obj.has_previous %}
+                <li class="page-item"><a class="page-link" href="?{% if request.GET.year %}year={{ request.GET.year }}&{% endif %}page=1">&laquo;</a></li>
+                <li class="page-item"><a class="page-link" href="?{% if request.GET.year %}year={{ request.GET.year }}&{% endif %}page={{ page_obj.previous_page_number }}">{% trans "Prev" %}</a></li>
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+                <li class="page-item disabled"><span class="page-link">{% trans "Prev" %}</span></li>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item"><a class="page-link" href="?{% if request.GET.year %}year={{ request.GET.year }}&{% endif %}page={{ num }}">{{ num }}</a></li>
+                {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+                <li class="page-item"><a class="page-link" href="?{% if request.GET.year %}year={{ request.GET.year }}&{% endif %}page={{ page_obj.next_page_number }}">{% trans "Next" %}</a></li>
+                <li class="page-item"><a class="page-link" href="?{% if request.GET.year %}year={{ request.GET.year }}&{% endif %}page={{ page_obj.paginator.num_pages }}">&raquo;</a></li>
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">{% trans "Next" %}</span></li>
+                <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+            {% endif %}
+        </ul>
+    </nav>
+</div>
+{% endif %}

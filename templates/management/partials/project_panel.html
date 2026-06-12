@@ -1,34 +1,34 @@
 {% load i18n humanize %}
 <!-- Filter-aware stats -->
-<div class="row g-3 mb-3">
+<div class="row g-3 mb-4">
   <div class="col-6 col-xl">
-    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+    <div class="card kpi-chip h-100 card-lift border-0 shadow-sm"><div class="card-body py-3 d-flex align-items-center gap-3">
       <div class="stat-card-icon primary"><i class="bi bi-folder2-open"></i></div>
-      <div><div class="h4 mb-0">{{ stat_total }}</div><small class="text-muted">{% trans "Matching projects" %}</small></div>
+      <div><div class="h3 font-heading mb-0 text-primary">{{ stat_total }}</div><small class="text-muted text-uppercase" style="font-size: .7rem; letter-spacing: 0.05em; font-weight: 600;">{% trans "Matching projects" %}</small></div>
     </div></div>
   </div>
   <div class="col-6 col-xl">
-    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+    <div class="card kpi-chip h-100 card-lift border-0 shadow-sm"><div class="card-body py-3 d-flex align-items-center gap-3">
       <div class="stat-card-icon success"><i class="bi bi-activity"></i></div>
-      <div><div class="h4 mb-0">{{ stat_active }}</div><small class="text-muted">{% trans "Active" %}</small></div>
+      <div><div class="h3 font-heading mb-0 text-success">{{ stat_active }}</div><small class="text-muted text-uppercase" style="font-size: .7rem; letter-spacing: 0.05em; font-weight: 600;">{% trans "Active" %}</small></div>
     </div></div>
   </div>
   <div class="col-6 col-xl">
-    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+    <div class="card kpi-chip h-100 card-lift border-0 shadow-sm"><div class="card-body py-3 d-flex align-items-center gap-3">
       <div class="stat-card-icon secondary"><i class="bi bi-flag"></i></div>
-      <div><div class="h4 mb-0">{{ stat_completed }}</div><small class="text-muted">{% trans "Completed" %}</small></div>
+      <div><div class="h3 font-heading mb-0 text-secondary">{{ stat_completed }}</div><small class="text-muted text-uppercase" style="font-size: .7rem; letter-spacing: 0.05em; font-weight: 600;">{% trans "Completed" %}</small></div>
     </div></div>
   </div>
   <div class="col-6 col-xl">
-    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+    <div class="card kpi-chip h-100 card-lift border-0 shadow-sm"><div class="card-body py-3 d-flex align-items-center gap-3">
       <div class="stat-card-icon warning"><i class="bi bi-bank"></i></div>
-      <div><div class="h4 mb-0">${{ stat_budget|floatformat:0|intcomma }}</div><small class="text-muted">{% trans "Total budget (USD)" %}</small></div>
+      <div><div class="h3 font-heading mb-0 text-warning">${{ stat_budget|floatformat:0|intcomma }}</div><small class="text-muted text-uppercase" style="font-size: .7rem; letter-spacing: 0.05em; font-weight: 600;">{% trans "Total budget" %}</small></div>
     </div></div>
   </div>
   <div class="col-6 col-xl">
-    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+    <div class="card kpi-chip h-100 card-lift border-0 shadow-sm"><div class="card-body py-3 d-flex align-items-center gap-3">
       <div class="stat-card-icon danger"><i class="bi bi-exclamation-triangle"></i></div>
-      <div><div class="h4 mb-0">{{ stat_attention }}</div><small class="text-muted">{% trans "Need attention" %}</small></div>
+      <div><div class="h3 font-heading mb-0 text-danger">{{ stat_attention }}</div><small class="text-muted text-uppercase" style="font-size: .7rem; letter-spacing: 0.05em; font-weight: 600;">{% trans "Need attention" %}</small></div>
     </div></div>
   </div>
 </div>
@@ -37,12 +37,12 @@
   <div class="table-responsive">
     <table class="table align-middle table-hover mb-0">
       <thead class="table-light"><tr>
-        <th>{% trans "Project" %}</th>
-        <th>{% trans "Municipality" %}</th>
-        <th>{% trans "Status" %}</th>
-        <th class="text-end">{% trans "Budget (USD)" %}</th>
-        <th style="min-width:140px;">{% trans "Progress" %}</th>
-        <th>{% trans "Tracking" %} {% include "management/_tracking_legend.html" %}</th>
+        <th class="text-uppercase text-muted" style="font-size: .75rem; letter-spacing: .05em; font-weight: 600;">{% trans "Project" %}</th>
+        <th class="text-uppercase text-muted" style="font-size: .75rem; letter-spacing: .05em; font-weight: 600;">{% trans "Municipality" %}</th>
+        <th class="text-uppercase text-muted" style="font-size: .75rem; letter-spacing: .05em; font-weight: 600;">{% trans "Status" %}</th>
+        <th class="text-uppercase text-muted text-end" style="font-size: .75rem; letter-spacing: .05em; font-weight: 600;">{% trans "Budget (USD)" %}</th>
+        <th class="text-uppercase text-muted" style="font-size: .75rem; letter-spacing: .05em; font-weight: 600; min-width: 140px;">{% trans "Progress" %}</th>
+        <th class="text-uppercase text-muted" style="font-size: .75rem; letter-spacing: .05em; font-weight: 600;">{% trans "Tracking" %} {% include "management/_tracking_legend.html" %}</th>
         <th></th>
       </tr></thead>
       <tbody>
@@ -61,16 +61,16 @@
           <td class="text-end">${{ p.budget_total|floatformat:0|intcomma }}</td>
           <td>
             <div class="d-flex align-items-center gap-2">
-              <div class="progress progress-thin flex-grow-1">
-                <div class="progress-bar bg-success" style="width: {{ p.current_progress }}%"></div>
+              <div class="progress progress-thin flex-grow-1 bg-light rounded-pill">
+                <div class="progress-bar rounded-pill" style="width: {{ p.current_progress }}%; background: linear-gradient(90deg, var(--accent-color, #10b981), #0ea5e9);"></div>
               </div>
-              <small class="text-muted">{{ p.current_progress }}%</small>
+              <small class="text-muted fw-medium" style="font-size: .8rem;">{{ p.current_progress }}%</small>
             </div>
           </td>
           <td>{% include "management/_tracking_badge.html" with status=p.tracking_status %}</td>
           <td class="text-end">
             {% if user.can_write_projects %}
-              <a class="btn btn-sm btn-outline-secondary" href="{% url 'management:project-update' p.pk %}"><i class="bi bi-pencil"></i></a>
+              <a class="btn btn-sm text-secondary px-2 border-0 rounded-circle" style="background: transparent;" onmouseover="this.style.background='var(--bs-gray-200)'" onmouseout="this.style.background='transparent'" href="{% url 'management:project-update' p.pk %}"><i class="bi bi-pencil"></i></a>
             {% endif %}
           </td>
         </tr>

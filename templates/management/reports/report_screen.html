@@ -1,31 +1,100 @@
 {% extends "management/base.html" %}
 {% load i18n %}
 {% block title %}{{ title }} — CCMIS{% endblock %}
+{% block extra_head %}
+<style>
+  .report-header {
+      background: #fff;
+      border-radius: 1rem;
+      padding: 2rem;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+      margin-bottom: 2rem;
+  }
+  .report-meta {
+      background: #f8f9fa;
+      border-radius: 0.75rem;
+      padding: 1rem 1.5rem;
+      border-left: 4px solid #0d6efd;
+  }
+  .table-custom {
+      border-collapse: separate;
+      border-spacing: 0;
+  }
+  .table-custom th {
+      border-bottom-width: 1px;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      color: #6c757d;
+      padding: 1rem;
+      background-color: #f8f9fa;
+  }
+  .table-custom th:first-child { border-top-left-radius: 0.5rem; }
+  .table-custom th:last-child { border-top-right-radius: 0.5rem; }
+  .table-custom td {
+      padding: 1rem;
+      vertical-align: middle;
+      border-bottom: 1px solid #f0f2f5;
+  }
+  .table-custom tbody tr { transition: background-color 0.15s ease; }
+  .table-custom tbody tr:hover { background-color: #f8f9fa; }
+  .table-custom tfoot td {
+      background-color: #f8f9fa;
+      font-weight: bold;
+      border-top: 2px solid #dee2e6;
+  }
+  .table-custom tfoot td:first-child { border-bottom-left-radius: 0.5rem; }
+  .table-custom tfoot td:last-child { border-bottom-right-radius: 0.5rem; }
+  
+  .progress-thin { height: 6px; border-radius: 1rem; overflow: hidden; background-color: #e9ecef; }
+  .progress-thin .progress-bar { border-radius: 1rem; }
+</style>
+{% endblock %}
 {% block content %}
 
-<div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-  <div>
-    <h1 class="page-title">{{ title }}</h1>
-    <nav class="breadcrumb">
-      <a href="{% url 'management:home' %}" class="breadcrumb-item">CCMIS</a>
-      <a href="{% url 'management:report-hub' %}" class="breadcrumb-item">{% trans "Reports" %}</a>
-      <span class="breadcrumb-item active">{{ title }}</span>
-    </nav>
+<div class="report-header d-flex flex-column gap-3">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+    <div>
+      <h1 class="h3 fw-bold text-dark mb-2">{{ title }}</h1>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+          <li class="breadcrumb-item"><a href="{% url 'management:home' %}" class="text-decoration-none">CCMIS</a></li>
+          <li class="breadcrumb-item"><a href="{% url 'management:report-hub' %}" class="text-decoration-none">{% trans "Reports" %}</a></li>
+          <li class="breadcrumb-item active" aria-current="page">{{ title }}</li>
+        </ol>
+      </nav>
+    </div>
+    {% if can_export %}
+    <div class="d-flex gap-2">
+      <a class="btn btn-primary rounded-pill px-4 shadow-sm d-flex align-items-center" href="?{{ request.GET.urlencode }}{% if request.GET %}&{% endif %}format=pdf">
+        <i class="bi bi-file-earmark-pdf me-2"></i>{% trans "Export PDF" %}
+      </a>
+      <a class="btn btn-outline-secondary rounded-pill px-4 bg-white shadow-sm d-flex align-items-center" href="?{{ request.GET.urlencode }}{% if request.GET %}&{% endif %}format=xlsx">
+        <i class="bi bi-file-earmark-excel me-2"></i>{% trans "Export Excel" %}
+      </a>
+    </div>
+    {% endif %}
   </div>
-  {% if can_export %}
-  <div class="d-flex gap-2">
-    <a class="btn btn-primary rounded-3 px-4" href="?{{ request.GET.urlencode }}{% if request.GET %}&{% endif %}format=pdf">
-      <i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
-    <a class="btn btn-outline-secondary rounded-3" href="?{{ request.GET.urlencode }}{% if request.GET %}&{% endif %}format=xlsx">
-      <i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+
+  <div class="report-meta d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center mt-2">
+    <div class="d-flex align-items-center text-muted small">
+      <i class="bi bi-clock-history me-2 text-primary fs-6"></i>
+      <span>{% trans "Generated on" %} <span class="fw-medium text-dark">{{ generated_at|date:"Y-m-d H:i" }}</span> {% trans "by" %} <span class="fw-medium text-dark">{{ generated_by }}</span></span>
+    </div>
+    <div class="d-flex align-items-center text-muted small">
+      <i class="bi bi-building me-2 text-primary fs-6"></i>
+      <span>{% trans "National Directorate for Climate Change (NDCC), Timor-Leste" %}</span>
+    </div>
   </div>
-  {% endif %}
 </div>
 
-<p class="text-muted small mb-3">
-  {% trans "Generated" %} {{ generated_at|date:"Y-m-d H:i" }} · {{ generated_by }}
-  · {% trans "National Directorate for Climate Change (NDCC), Timor-Leste" %}
-</p>
+<div class="card border-0 shadow-sm" style="border-radius: 1rem; overflow: hidden;">
+    <div class="card-body p-0 mt-3">
+        <div class="table-responsive">
+            {% include body_template %}
+        </div>
+    </div>
+</div>
 
-{% include body_template %}
 {% endblock %}

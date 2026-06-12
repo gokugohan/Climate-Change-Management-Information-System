@@ -8,6 +8,8 @@
   <style>
     .kpi-chip .stat-card-icon { width: 42px; height: 42px; font-size: 1.1rem; }
     #map { height: 260px; border-radius: calc(1rem - 1px) calc(1rem - 1px) 0 0; z-index: 0; }
+    #ocForm { background-color: var(--card-bg-blur, rgba(255,255,255,0.85)); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-left: 1px solid var(--card-border); }
+    [data-theme="dark"] #ocForm { background-color: rgba(15,23,42,0.85); }
   </style>
 {% endblock %}
 {% block content %}
@@ -49,31 +51,31 @@
 <!-- KPI strip -->
 <div class="row g-3 mb-4">
   <div class="col-6 col-xl-3">
-    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+    <div class="card kpi-chip h-100 card-lift border-0 shadow-sm"><div class="card-body py-3 d-flex align-items-center gap-3">
       <div class="stat-card-icon success"><i class="bi bi-bank"></i></div>
-      <div><div class="h5 mb-0">${{ budget_allocated|floatformat:0|intcomma }}</div>
-        <small class="text-muted">{% trans "Committed" %} · ${{ budget_spent|floatformat:0|intcomma }} {% trans "spent" %}</small></div>
+      <div><div class="h3 font-heading mb-0 text-success">${{ budget_allocated|floatformat:0|intcomma }}</div>
+        <small class="text-muted text-uppercase" style="font-size: .7rem; letter-spacing: 0.05em; font-weight: 600;">{% trans "Committed" %} · ${{ budget_spent|floatformat:0|intcomma }} {% trans "spent" %}</small></div>
     </div></div>
   </div>
   <div class="col-6 col-xl-3">
-    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+    <div class="card kpi-chip h-100 card-lift border-0 shadow-sm"><div class="card-body py-3 d-flex align-items-center gap-3">
       <div class="stat-card-icon primary"><i class="bi bi-graph-up-arrow"></i></div>
-      <div><div class="h5 mb-0">{{ project.current_progress }}%</div>
-        <small class="text-muted">{% trans "Physical progress" %}</small></div>
+      <div><div class="h3 font-heading mb-0 text-primary">{{ project.current_progress }}%</div>
+        <small class="text-muted text-uppercase" style="font-size: .7rem; letter-spacing: 0.05em; font-weight: 600;">{% trans "Physical progress" %}</small></div>
     </div></div>
   </div>
   <div class="col-6 col-xl-3">
-    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+    <div class="card kpi-chip h-100 card-lift border-0 shadow-sm"><div class="card-body py-3 d-flex align-items-center gap-3">
       <div class="stat-card-icon warning"><i class="bi bi-cash-stack"></i></div>
-      <div><div class="h5 mb-0">{% if project.utilization_percent is not None %}{{ project.utilization_percent }}%{% else %}—{% endif %}</div>
-        <small class="text-muted">{% trans "Budget utilization" %}</small></div>
+      <div><div class="h3 font-heading mb-0 text-warning">{% if project.utilization_percent is not None %}{{ project.utilization_percent }}%{% else %}—{% endif %}</div>
+        <small class="text-muted text-uppercase" style="font-size: .7rem; letter-spacing: 0.05em; font-weight: 600;">{% trans "Budget utilization" %}</small></div>
     </div></div>
   </div>
   <div class="col-6 col-xl-3">
-    <div class="card kpi-chip h-100"><div class="card-body py-3 d-flex align-items-center gap-3">
+    <div class="card kpi-chip h-100 card-lift border-0 shadow-sm"><div class="card-body py-3 d-flex align-items-center gap-3">
       <div class="stat-card-icon danger"><i class="bi bi-hourglass-split"></i></div>
-      <div><div class="h5 mb-0">{% if days_remaining is not None %}{{ days_remaining }}{% else %}—{% endif %}</div>
-        <small class="text-muted">{% trans "Days remaining" %}{% if project.time_elapsed_percent is not None %} · {{ project.time_elapsed_percent }}% {% trans "elapsed" %}{% endif %}</small></div>
+      <div><div class="h3 font-heading mb-0 text-danger">{% if days_remaining is not None %}{{ days_remaining }}{% else %}—{% endif %}</div>
+        <small class="text-muted text-uppercase" style="font-size: .7rem; letter-spacing: 0.05em; font-weight: 600;">{% trans "Days remaining" %}{% if project.time_elapsed_percent is not None %} · {{ project.time_elapsed_percent }}% {% trans "elapsed" %}{% endif %}</small></div>
     </div></div>
   </div>
 </div>
@@ -144,10 +146,14 @@
       </div>
       <div class="table-responsive">
         <table class="table align-middle table-hover mb-0">
-          <thead><tr>
-            <th>{% trans "Fiscal year" %}</th><th>{% trans "Funder" %}</th><th>{% trans "Source" %}</th>
-            <th class="text-end">{% trans "Allocated (USD)" %}</th><th class="text-end">{% trans "Spent (USD)" %}</th>
-            <th style="min-width:130px;">{% trans "Utilization" %}</th><th></th>
+          <thead class="table-light"><tr>
+            <th class="text-uppercase text-muted" style="font-size: .75rem; letter-spacing: .05em; font-weight: 600;">{% trans "Fiscal year" %}</th>
+            <th class="text-uppercase text-muted" style="font-size: .75rem; letter-spacing: .05em; font-weight: 600;">{% trans "Funder" %}</th>
+            <th class="text-uppercase text-muted" style="font-size: .75rem; letter-spacing: .05em; font-weight: 600;">{% trans "Source" %}</th>
+            <th class="text-uppercase text-muted text-end" style="font-size: .75rem; letter-spacing: .05em; font-weight: 600;">{% trans "Allocated (USD)" %}</th>
+            <th class="text-uppercase text-muted text-end" style="font-size: .75rem; letter-spacing: .05em; font-weight: 600;">{% trans "Spent (USD)" %}</th>
+            <th class="text-uppercase text-muted" style="font-size: .75rem; letter-spacing: .05em; font-weight: 600; min-width: 130px;">{% trans "Utilization" %}</th>
+            <th></th>
           </tr></thead>
           <tbody>
             {% for b in budgets %}
@@ -159,20 +165,20 @@
               <td class="text-end">${{ b.spent_amount|floatformat:0|intcomma }}</td>
               <td>
                 <div class="d-flex align-items-center gap-2">
-                  <div class="progress flex-grow-1" style="height:6px;">
-                    <div class="progress-bar bg-info" style="width: {% widthratio b.spent_amount b.allocated_amount 100 %}%"></div>
+                  <div class="progress flex-grow-1 bg-light rounded-pill" style="height:6px;">
+                    <div class="progress-bar rounded-pill" style="width: {% widthratio b.spent_amount b.allocated_amount 100 %}%; background: linear-gradient(90deg, #38bdf8, #0ea5e9);"></div>
                   </div>
-                  <small class="text-muted">{% widthratio b.spent_amount b.allocated_amount 100 %}%</small>
+                  <small class="text-muted fw-medium" style="font-size: .8rem;">{% widthratio b.spent_amount b.allocated_amount 100 %}%</small>
                 </div>
               </td>
               <td class="text-end">
                 {% if user.can_write_projects %}
-                  <button class="btn btn-sm btn-outline-secondary" type="button" title="{% trans 'Edit' %}"
+                  <a class="btn btn-sm text-secondary px-2 border-0 rounded-circle" style="background: transparent;" onmouseover="this.style.background='var(--bs-gray-200)'" onmouseout="this.style.background='transparent'" role="button" title="{% trans 'Edit' %}"
                           hx-get="{% url 'management:budget-update' b.pk %}" hx-target="#ocFormBody"
-                          data-bs-toggle="offcanvas" data-bs-target="#ocForm"><i class="bi bi-pencil"></i></button>
-                  <button class="btn btn-sm btn-outline-danger" type="button" title="{% trans 'Delete' %}"
+                          data-bs-toggle="offcanvas" data-bs-target="#ocForm"><i class="bi bi-pencil"></i></a>
+                  <a class="btn btn-sm text-danger px-2 border-0 rounded-circle" style="background: transparent;" onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='transparent'" role="button" title="{% trans 'Delete' %}"
                           hx-post="{% url 'management:budget-delete' b.pk %}"
-                          hx-confirm="{% trans 'Delete this budget line?' %}"><i class="bi bi-trash"></i></button>
+                          hx-confirm="{% trans 'Delete this budget line?' %}"><i class="bi bi-trash"></i></a>
                 {% endif %}
               </td>
             </tr>
@@ -226,12 +232,12 @@
               </div>
               {% if user.can_write_projects %}
                 <div class="text-nowrap">
-                  <button class="btn btn-sm btn-outline-secondary" type="button" title="{% trans 'Edit' %}"
+                  <a class="btn btn-sm text-secondary px-2 border-0 rounded-circle" style="background: transparent;" onmouseover="this.style.background='var(--bs-gray-200)'" onmouseout="this.style.background='transparent'" role="button" title="{% trans 'Edit' %}"
                           hx-get="{% url 'management:update-update' u.pk %}" hx-target="#ocFormBody"
-                          data-bs-toggle="offcanvas" data-bs-target="#ocForm"><i class="bi bi-pencil"></i></button>
-                  <button class="btn btn-sm btn-outline-danger" type="button" title="{% trans 'Delete' %}"
+                          data-bs-toggle="offcanvas" data-bs-target="#ocForm"><i class="bi bi-pencil"></i></a>
+                  <a class="btn btn-sm text-danger px-2 border-0 rounded-circle" style="background: transparent;" onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='transparent'" role="button" title="{% trans 'Delete' %}"
                           hx-post="{% url 'management:update-delete' u.pk %}"
-                          hx-confirm="{% trans 'Delete this progress report?' %}"><i class="bi bi-trash"></i></button>
+                          hx-confirm="{% trans 'Delete this progress report?' %}"><i class="bi bi-trash"></i></a>
                 </div>
               {% endif %}
             </div>
@@ -277,12 +283,12 @@
               </div>
             </div>
             <div>
-              <a class="btn btn-sm btn-outline-secondary" href="{{ d.file.url }}" target="_blank" rel="noopener" title="{% trans 'Download' %}">
+              <a class="btn btn-sm text-primary px-2 border-0 rounded-circle" style="background: transparent;" onmouseover="this.style.background='#e0f2fe'" onmouseout="this.style.background='transparent'" href="{{ d.file.url }}" target="_blank" rel="noopener" title="{% trans 'Download' %}">
                 <i class="bi bi-download"></i></a>
               {% if user.can_write_projects %}
-                <button class="btn btn-sm btn-outline-danger" type="button"
+                <a class="btn btn-sm text-danger px-2 border-0 rounded-circle" style="background: transparent;" onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='transparent'" role="button"
                         hx-post="{% url 'management:document-delete' d.pk %}"
-                        hx-confirm="{% trans 'Delete this document?' %}"><i class="bi bi-trash"></i></button>
+                        hx-confirm="{% trans 'Delete this document?' %}"><i class="bi bi-trash"></i></a>
               {% endif %}
             </div>
           </li>
@@ -328,30 +334,30 @@
           </div>
           {% endwith %}
           <div class="mb-2">
-            <div class="d-flex justify-content-between small mb-1">
-              <span>{% trans "Physical progress" %}</span><span>{{ project.current_progress }}%</span>
+            <div class="d-flex justify-content-between small mb-1 fw-medium text-muted">
+              <span class="text-uppercase" style="letter-spacing: 0.05em; font-size: .7rem;">{% trans "Physical progress" %}</span><span>{{ project.current_progress }}%</span>
             </div>
-            <div class="progress" style="height:8px;">
-              <div class="progress-bar bg-success" style="width: {{ project.current_progress }}%"></div>
+            <div class="progress bg-light rounded-pill" style="height:8px;">
+              <div class="progress-bar rounded-pill" style="width: {{ project.current_progress }}%; background: linear-gradient(90deg, #10b981, #0ea5e9);"></div>
             </div>
           </div>
           {% if project.utilization_percent is not None %}
           <div class="mb-2">
-            <div class="d-flex justify-content-between small mb-1">
-              <span>{% trans "Budget utilization" %}</span><span>{{ project.utilization_percent }}%</span>
+            <div class="d-flex justify-content-between small mb-1 fw-medium text-muted">
+              <span class="text-uppercase" style="letter-spacing: 0.05em; font-size: .7rem;">{% trans "Budget utilization" %}</span><span>{{ project.utilization_percent }}%</span>
             </div>
-            <div class="progress" style="height:8px;">
-              <div class="progress-bar bg-info" style="width: {{ project.utilization_percent }}%"></div>
+            <div class="progress bg-light rounded-pill" style="height:8px;">
+              <div class="progress-bar rounded-pill" style="width: {{ project.utilization_percent }}%; background: linear-gradient(90deg, #38bdf8, #0ea5e9);"></div>
             </div>
           </div>
           {% endif %}
           {% if project.time_elapsed_percent is not None %}
           <div class="mb-3">
-            <div class="d-flex justify-content-between small mb-1">
-              <span>{% trans "Time elapsed" %}</span><span>{{ project.time_elapsed_percent }}%</span>
+            <div class="d-flex justify-content-between small mb-1 fw-medium text-muted">
+              <span class="text-uppercase" style="letter-spacing: 0.05em; font-size: .7rem;">{% trans "Time elapsed" %}</span><span>{{ project.time_elapsed_percent }}%</span>
             </div>
-            <div class="progress" style="height:8px;">
-              <div class="progress-bar bg-secondary" style="width: {{ project.time_elapsed_percent }}%"></div>
+            <div class="progress bg-light rounded-pill" style="height:8px;">
+              <div class="progress-bar rounded-pill" style="width: {{ project.time_elapsed_percent }}%; background: linear-gradient(90deg, #94a3b8, #64748b);"></div>
             </div>
           </div>
           {% endif %}
@@ -394,9 +400,9 @@
 
 {% if user.can_write_projects %}
 <!-- Shared offcanvas for child-record forms (filled by HTMX) -->
-<div class="offcanvas offcanvas-end" tabindex="-1" id="ocForm" aria-label="{% trans 'Form' %}" style="width:430px;max-width:92vw;">
+<div class="offcanvas offcanvas-end" tabindex="-1" id="ocForm" aria-label="{% trans 'Form' %}" style="width:450px;max-width:92vw;">
   <div class="offcanvas-header border-bottom">
-    <span class="fw-semibold">{{ project.title|truncatechars:36 }}</span>
+    <span class="fw-semibold font-heading" style="font-size: 1.1rem;">{{ project.title|truncatechars:36 }}</span>
     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
   </div>
   <div class="offcanvas-body" id="ocFormBody">
@@ -414,30 +420,64 @@
 <script>
   const loc = JSON.parse(document.getElementById('loc-data').textContent);
   const title = JSON.parse(document.getElementById('title-data').textContent);
-  const map = L.map('map', { scrollWheelZoom: false }).setView([loc.lat, loc.lng], 11);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    { attribution: '&copy; OpenStreetMap' }).addTo(map);
-  L.marker([loc.lat, loc.lng]).addTo(map).bindPopup(title);
+  const map = L.map('map', { scrollWheelZoom: false, zoomControl: false }).setView([loc.lat, loc.lng], 13);
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+  // Use CartoDB Light/Dark depending on theme, or Esri World Imagery. Let's use Carto Voyager for a clean look.
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const tileUrl = isDark 
+    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png' 
+    : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+  
+  L.tileLayer(tileUrl, { attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains: 'abcd', maxZoom: 20 }).addTo(map);
+
+  const markerIcon = L.divIcon({
+    className: 'custom-div-icon',
+    html: '<div style="background-color:var(--accent-color);width:16px;height:16px;border-radius:50%;border:2px solid white;box-shadow:0 0 10px rgba(0,0,0,0.5);"></div>',
+    iconSize: [16, 16], iconAnchor: [8, 8]
+  });
+  L.marker([loc.lat, loc.lng], { icon: markerIcon }).addTo(map).bindPopup(`<strong>${title}</strong>`);
 
   const tlEl = document.getElementById('timeline-data');
   if (tlEl) {
-    Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+    Chart.defaults.font.family = "'Outfit', 'Inter', system-ui, sans-serif";
     const timeline = JSON.parse(tlEl.textContent);
-    new Chart(document.getElementById('progressChart'), {
+    
+    const ctx = document.getElementById('progressChart').getContext('2d');
+    const gradient = ctx.createLinearGradient(0, 0, 0, 150);
+    gradient.addColorStop(0, 'rgba(16, 185, 129, 0.4)'); // Emerald
+    gradient.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+
+    new Chart(ctx, {
       type: 'line',
       data: {
         labels: timeline.map(t => t.date),
         datasets: [{
           label: '{% trans "Reported progress (%)" %}',
           data: timeline.map(t => t.pct),
-          borderColor: '#16a34a',
-          backgroundColor: 'rgba(22,163,74,.12)',
-          fill: true, tension: 0.3, pointRadius: 4,
+          borderColor: '#10b981', // Emerald
+          borderWidth: 3,
+          backgroundColor: gradient,
+          fill: true, tension: 0.4, pointRadius: 5,
+          pointBackgroundColor: '#fff',
+          pointBorderColor: '#10b981',
+          pointBorderWidth: 2,
+          pointHoverRadius: 7,
         }],
       },
       options: {
-        scales: { y: { min: 0, max: 100, ticks: { callback: v => v + '%' } } },
-        plugins: { legend: { display: false } },
+        scales: { 
+          y: { 
+            min: 0, max: 100, 
+            grid: { color: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' },
+            ticks: { callback: v => v + '%', font: { family: "'Outfit'" } } 
+          },
+          x: { 
+            grid: { display: false },
+            ticks: { font: { family: "'Outfit'" } }
+          }
+        },
+        plugins: { legend: { display: false }, tooltip: { titleFont: { family: "'Outfit'" }, bodyFont: { family: "'Outfit'" } } },
       },
     });
   }

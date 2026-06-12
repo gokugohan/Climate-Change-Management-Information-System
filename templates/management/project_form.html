@@ -1,19 +1,210 @@
 {% extends "management/base.html" %}
 {% load i18n leaflet_tags %}
+
 {% block title %}{% if form.instance.pk %}{% trans "Edit project" %}{% else %}{% trans "New project" %}{% endif %} — CCMIS{% endblock %}
+
 {% block extra_head %}
   {% leaflet_css plugins="forms" %}
   {% leaflet_js plugins="forms" %}
-  <style>.leaflet-container { min-height: 400px; }</style>
+  <style>
+    .leaflet-container { min-height: 400px; border-radius: 0.5rem; border: 1px solid #dee2e6; z-index: 1; }
+    .form-card {
+        border: none;
+        border-radius: 1rem;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05), 0 10px 15px rgba(0,0,0,0.02);
+        background: #fff;
+    }
+    .form-header {
+        border-bottom: 1px solid #f0f2f5;
+        padding-bottom: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    .form-section-title {
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #6c757d;
+        margin-bottom: 1.25rem;
+        font-weight: 700;
+        border-bottom: 2px solid #e9ecef;
+        padding-bottom: 0.5rem;
+        display: inline-block;
+    }
+    .btn-save {
+        background: linear-gradient(135deg, #0d6efd, #0b5ed7);
+        border: none;
+        padding: 0.6rem 2rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+    .btn-save:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(13, 110, 253, 0.3);
+    }
+    .form-label {
+        font-size: 0.9rem;
+        letter-spacing: 0.02em;
+    }
+    /* Input focus styling for project form */
+    .form-control:focus, .form-select:focus {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
+    }
+  </style>
 {% endblock %}
+
 {% block content %}
-<h1 class="h3 mb-3">{% if form.instance.pk %}{% trans "Edit project" %}{% else %}{% trans "New project" %}{% endif %}</h1>
-<div class="card"><div class="card-body" style="max-width:820px;">
-  <form method="post">
-    {% csrf_token %}
-    {% include "management/_form_fields.html" %}
-    <button class="btn btn-primary rounded-3 px-4" type="submit">{% trans "Save" %}</button>
-    <a class="btn btn-outline-secondary rounded-3" href="{% url 'management:project-list' %}">{% trans "Cancel" %}</a>
-  </form>
-</div></div>
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-xl-9 col-lg-10">
+            <div class="card form-card">
+                <div class="card-body p-4 p-md-5">
+                    <div class="form-header d-flex justify-content-between align-items-center">
+                        <h1 class="h3 mb-0 text-dark fw-bold d-flex align-items-center">
+                            {% if form.instance.pk %}
+                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-2 d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px;">
+                                    <i class="bi bi-pencil-square fs-4"></i>
+                                </div>
+                                {% trans "Edit Project" %}
+                            {% else %}
+                                <div class="bg-success bg-opacity-10 text-success rounded-circle p-2 d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px;">
+                                    <i class="bi bi-plus-lg fs-4"></i>
+                                </div>
+                                {% trans "Create New Project" %}
+                            {% endif %}
+                        </h1>
+                        <a href="{% url 'management:project-list' %}" class="btn btn-light rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;" title="{% trans 'Cancel' %}">
+                            <i class="bi bi-x-lg fs-5"></i>
+                        </a>
+                    </div>
+
+                    {% if form.non_field_errors %}
+                      <div class="alert alert-danger rounded-3 shadow-sm border-0 d-flex align-items-center mb-4">
+                          <i class="bi bi-exclamation-triangle-fill fs-5 me-3"></i>
+                          <div>{{ form.non_field_errors }}</div>
+                      </div>
+                    {% endif %}
+
+                    <form method="post" class="needs-validation" novalidate>
+                        {% csrf_token %}
+
+                        <!-- Basic Info Section -->
+                        <div class="mb-5">
+                            <h5 class="form-section-title text-primary border-primary">{% trans "Basic Information" %}</h5>
+                            
+                            <div class="mb-4">
+                                <label class="form-label fw-bold text-secondary" for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>
+                                {{ form.title }}
+                                {% if form.title.errors %}<div class="text-danger small mt-2 fw-medium"><i class="bi bi-exclamation-circle me-1"></i>{{ form.title.errors|striptags }}</div>{% endif %}
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-bold text-secondary" for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
+                                {{ form.description }}
+                                {% if form.description.errors %}<div class="text-danger small mt-2 fw-medium"><i class="bi bi-exclamation-circle me-1"></i>{{ form.description.errors|striptags }}</div>{% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Details Section -->
+                        <div class="mb-5">
+                            <h5 class="form-section-title text-primary border-primary">{% trans "Project Details" %}</h5>
+                            <div class="row g-4">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold text-secondary" for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>
+                                    {{ form.status }}
+                                    {% if form.status.errors %}<div class="text-danger small mt-2 fw-medium"><i class="bi bi-exclamation-circle me-1"></i>{{ form.status.errors|striptags }}</div>{% endif %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold text-secondary" for="{{ form.budget_total.id_for_label }}">{{ form.budget_total.label }}</label>
+                                    <div class="input-group shadow-sm rounded-3">
+                                        <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-currency-dollar"></i></span>
+                                        {{ form.budget_total }}
+                                    </div>
+                                    {% if form.budget_total.errors %}<div class="text-danger small mt-2 fw-medium"><i class="bi bi-exclamation-circle me-1"></i>{{ form.budget_total.errors|striptags }}</div>{% endif %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold text-secondary" for="{{ form.start_date.id_for_label }}">{{ form.start_date.label }}</label>
+                                    <div class="input-group shadow-sm rounded-3">
+                                        <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-calendar3"></i></span>
+                                        {{ form.start_date }}
+                                    </div>
+                                    {% if form.start_date.errors %}<div class="text-danger small mt-2 fw-medium"><i class="bi bi-exclamation-circle me-1"></i>{{ form.start_date.errors|striptags }}</div>{% endif %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold text-secondary" for="{{ form.end_date.id_for_label }}">{{ form.end_date.label }}</label>
+                                    <div class="input-group shadow-sm rounded-3">
+                                        <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-calendar3"></i></span>
+                                        {{ form.end_date }}
+                                    </div>
+                                    {% if form.end_date.errors %}<div class="text-danger small mt-2 fw-medium"><i class="bi bi-exclamation-circle me-1"></i>{{ form.end_date.errors|striptags }}</div>{% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Location Section -->
+                        <div class="mb-4">
+                            <h5 class="form-section-title text-primary border-primary">{% trans "Location Information" %}</h5>
+                            <div class="mb-4">
+                                <label class="form-label fw-bold text-secondary" for="{{ form.municipality.id_for_label }}">{{ form.municipality.label }}</label>
+                                {{ form.municipality }}
+                                {% if form.municipality.errors %}<div class="text-danger small mt-2 fw-medium"><i class="bi bi-exclamation-circle me-1"></i>{{ form.municipality.errors|striptags }}</div>{% endif %}
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label fw-bold text-secondary" for="{{ form.location.id_for_label }}">
+                                    {{ form.location.label }}
+                                    <span class="badge bg-light text-dark fw-normal border ms-2"><i class="bi bi-geo-alt me-1"></i>{% trans "Map" %}</span>
+                                </label>
+                                <div class="card border-0 shadow-sm rounded-3 overflow-hidden" style="border: 1px solid #dee2e6 !important;">
+                                    {{ form.location }}
+                                </div>
+                                {% if form.location.errors %}<div class="text-danger small mt-2 fw-medium"><i class="bi bi-exclamation-circle me-1"></i>{{ form.location.errors|striptags }}</div>{% endif %}
+                                <div class="form-text mt-2 text-muted"><i class="bi bi-info-circle me-1"></i>{% trans "Click and drag or double-click to place the project marker on the map." %}</div>
+                            </div>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="d-flex align-items-center mt-5 pt-4 border-top">
+                            <button class="btn btn-save text-white rounded-pill px-5 py-2 shadow-sm d-flex align-items-center" type="submit">
+                                <i class="bi bi-check2-circle me-2 fs-5"></i>
+                                {% trans "Save Project" %}
+                            </button>
+                            <a class="btn btn-light rounded-pill px-4 py-2 ms-3 text-muted border fw-medium" href="{% url 'management:project-list' %}">
+                                {% trans "Cancel" %}
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Remove border-left on inputs inside input-groups that have border-end-0 prepends
+        document.querySelectorAll('.input-group-text.border-end-0').forEach(el => {
+            if(el.nextElementSibling) {
+                el.nextElementSibling.style.borderLeft = 'none';
+            }
+        });
+        
+        // Add classes to form fields 
+        const textInputs = document.querySelectorAll('.form-card input[type="text"], .form-card input[type="number"], .form-card textarea');
+        textInputs.forEach(input => {
+            if (!input.classList.contains('form-control')) {
+                input.classList.add('form-control');
+            }
+            input.classList.add('shadow-sm');
+        });
+        
+        const selects = document.querySelectorAll('.form-card select');
+        selects.forEach(select => {
+            if (!select.classList.contains('form-select')) {
+                select.classList.add('form-select');
+            }
+            select.classList.add('shadow-sm');
+        });
+    });
+</script>
 {% endblock %}

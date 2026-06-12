@@ -1,5 +1,8 @@
+import json
+
 from django.contrib.gis.geos import Point
-from django.db.models import Count, Sum
+from django.contrib.gis.measure import D
+from django.db.models import Count, Exists, OuterRef, Sum
 from django.shortcuts import get_object_or_404
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -59,6 +62,57 @@ class ProjectViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(page or qs, many=True)
         return self.get_paginated_response(serializer.data) if page is not None else Response(serializer.data)
 
+    @action(detail=False, methods=["get"], url_path="risk-exposure")
+    def risk_exposure(self, request):
+        """Projects inside risk zones, optionally filtered by type/level."""
+        risk_type = request.query_params.get("risk_type")
+        risk_level = request.query_params.get("risk_level")
+        zones = RiskZone.objects.all()
+        if risk_type:
+            zones = zones.filter(risk_type=risk_type)
+        if risk_level:
+            zones = zones.filter(risk_level=risk_level)
+        containing = zones.filter(geometry__contains=OuterRef("location"))
+        qs = self.get_queryset().filter(Exists(containing))
+        data = ProjectGeoSerializer(qs, many=True).data
+        data["meta"] = {
+            "count": qs.count(),
+            "total_budget": float(qs.aggregate(t=Sum("budget_total"))["t"] or 0),
+        }
+        return Response(data)
+
+    @action(detail=True, methods=["get"], url_path="buffer")
+    def buffer_analysis(self, request, pk=None):
+        """Buffer around a project's location; returns buffer polygon + intersecting risk zones."""
+        project = self.get_object()
+        try:
+            radius = float(request.query_params.get("radius", 10000))
+        except ValueError:
+            raise ValidationError("radius must be a number (metres).")
+        # ST_Buffer needs a projected CRS for metre accuracy.
+        loc_proj = project.location.transform(3857, clone=True)
+        buffer_proj = loc_proj.buffer(radius)
+        buffer_4326 = buffer_proj.transform(4326, clone=True)
+        # Risk zones intersecting the buffer
+        zones = RiskZone.objects.filter(geometry__intersects=buffer_4326)
+        zone_data = RiskZoneGeoSerializer(zones, many=True).data
+        # Projects inside the buffer (excluding self)
+        nearby = self.get_queryset().filter(
+            location__distance_lte=(project.location, D(m=radius))
+        ).exclude(pk=project.pk)
+        proj_data = ProjectGeoSerializer(nearby, many=True).data
+        return Response({
+            "buffer": json.loads(buffer_4326.geojson),
+            "risk_zones": zone_data,
+            "projects": proj_data,
+            "meta": {
+                "center": [project.location.y, project.location.x],
+                "radius_m": radius,
+                "risk_zone_count": zones.count(),
+                "nearby_project_count": nearby.count(),
+            },
+        })
+
 
 class RiskZoneViewSet(viewsets.ReadOnlyModelViewSet):
     """Read-only risk zones (PRD §6.2). Edited via the admin."""
@@ -69,8 +123,43 @@ class RiskZoneViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=False, methods=["get"])
     def map(self, request):
-        serializer = RiskZoneGeoSerializer(self.get_queryset(), many=True)
+        qs = self.get_queryset()
+        muni_id = request.query_params.get("municipality")
+        if muni_id:
+            area = AdministrativeArea.objects.filter(pk=muni_id).first()
+            if area and area.geometry:
+                qs = qs.filter(geometry__intersects=area.geometry)
+        serializer = RiskZoneGeoSerializer(qs, many=True)
         return Response(serializer.data)
+
+    @action(detail=False, methods=["get"])
+    def summary(self, request):
+        """Aggregate risk zone stats, optionally filtered by municipality."""
+        qs = self.get_queryset()
+        muni_id = request.query_params.get("municipality")
+        if muni_id:
+            area = AdministrativeArea.objects.filter(pk=muni_id).first()
+            if area and area.geometry:
+                qs = qs.filter(geometry__intersects=area.geometry)
+        by_type = list(qs.values("risk_type").annotate(count=Count("id")).order_by("risk_type"))
+        by_level = list(qs.values("risk_level").annotate(count=Count("id")).order_by("risk_level"))
+        # Projects exposed
+        exposed = Project.objects.filter(
+            Exists(qs.filter(geometry__contains=OuterRef("location")))
+        )
+        budget = Budget.objects.filter(project__in=exposed).aggregate(
+            allocated=Sum("allocated_amount"), spent=Sum("spent_amount")
+        )
+        return Response({
+            "total_zones": qs.count(),
+            "by_type": by_type,
+            "by_level": by_level,
+            "exposed_projects": exposed.count(),
+            "budget": {
+                "allocated": float(budget["allocated"] or 0),
+                "spent": float(budget["spent"] or 0),
+            },
+        })
 
 
 class BudgetViewSet(viewsets.ModelViewSet):
