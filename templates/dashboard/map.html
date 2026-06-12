@@ -1,12 +1,11 @@
-{% extends "management/base.html" %}
+{% extends "management/base_map.html" %}
 {% load i18n humanize %}
 {% block title %}{% trans "National GIS Dashboard" %} — CCMIS{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 <style>
-  /* Full-bleed map: the map IS the page */
-  .main .main-content { padding: 0 !important; max-width: none !important; }
+  /* Full-bleed map */
   #gisMap { height: calc(100vh - var(--header-height, 60px)); border-radius: 0; z-index: 0; }
   .map-wrap { position: relative; }
   
@@ -176,15 +175,15 @@
       <div class="panel-body" id="tabLayers">
         <div class="fw-semibold mb-2" style="font-size:.82rem"><i class="bi bi-layers me-1"></i>{% trans "Layer toggles" %}</div>
         <div class="form-check form-switch mb-1">
-          <input class="form-check-input" type="checkbox" id="lyrProjects" checked>
+          <input class="form-check-input" type="checkbox" id="lyrProjects">
           <label class="form-check-label" for="lyrProjects">{% trans "Project markers" %}</label>
         </div>
         <div class="form-check form-switch mb-1">
-          <input class="form-check-input" type="checkbox" id="lyrRisk" checked>
+          <input class="form-check-input" type="checkbox" id="lyrRisk">
           <label class="form-check-label" for="lyrRisk">{% trans "Risk zones" %}</label>
         </div>
         <div class="form-check form-switch mb-2">
-          <input class="form-check-input" type="checkbox" id="lyrBoundaries">
+          <input class="form-check-input" type="checkbox" id="lyrBoundaries" checked>
           <label class="form-check-label" for="lyrBoundaries">{% trans "Municipal boundaries" %}</label>
         </div>
         <hr class="my-2">
@@ -283,17 +282,31 @@
     <div class="coord-display" id="coordDisplay">-8.5500, 125.5600</div>
 
     <div class="map-legend">
-      <div class="fw-medium mb-1">{% trans "Projects" %}</div>
-      <div><i class="dot" style="background:#16a34a"></i>{% trans "Active" %}</div>
-      <div><i class="dot" style="background:#0ea5e9"></i>{% trans "Planned" %}</div>
-      <div><i class="dot" style="background:#f59e0b"></i>{% trans "On hold" %}</div>
-      <div><i class="dot" style="background:#64748b"></i>{% trans "Completed" %}</div>
-      <div class="fw-medium my-1">{% trans "Risk zones" %}</div>
-      <div><i class="sq" style="background:#2563eb"></i>{% trans "Flood" %}</div>
-      <div><i class="sq" style="background:#b45309"></i>{% trans "Landslide" %}</div>
-      <div><i class="sq" style="background:#0891b2"></i>{% trans "Coastal" %}</div>
-      <div><i class="sq" style="background:#dc2626"></i>{% trans "Forest fire" %}</div>
-      <div><i class="sq" style="background:#ca8a04"></i>{% trans "Drought" %}</div>
+      <div id="legend-projects" style="display: none;">
+        <div class="fw-medium mb-1">{% trans "Projects" %}</div>
+        <div><i class="dot" style="background:#16a34a"></i>{% trans "Active" %}</div>
+        <div><i class="dot" style="background:#0ea5e9"></i>{% trans "Planned" %}</div>
+        <div><i class="dot" style="background:#f59e0b"></i>{% trans "On hold" %}</div>
+        <div><i class="dot" style="background:#64748b"></i>{% trans "Completed" %}</div>
+      </div>
+      <div id="legend-risk" style="display: none;">
+        <div class="fw-medium my-1">{% trans "Risk zones" %}</div>
+        <div><i class="sq" style="background:#2563eb"></i>{% trans "Flood" %}</div>
+        <div><i class="sq" style="background:#b45309"></i>{% trans "Landslide" %}</div>
+        <div><i class="sq" style="background:#0891b2"></i>{% trans "Coastal" %}</div>
+        <div><i class="sq" style="background:#dc2626"></i>{% trans "Forest fire" %}</div>
+        <div><i class="sq" style="background:#ca8a04"></i>{% trans "Drought" %}</div>
+      </div>
+      <div id="legend-boundaries" style="display: block;">
+        <div class="fw-medium my-1">{% trans "Budget Allocated" %}</div>
+        <div><i class="sq" style="background-color:#00441b !important;"></i>&gt; $10M</div>
+        <div><i class="sq" style="background-color:#006d2c !important;"></i>$5M - $10M</div>
+        <div><i class="sq" style="background-color:#238b45 !important;"></i>$2M - $5M</div>
+        <div><i class="sq" style="background-color:#41ab5d !important;"></i>$1M - $2M</div>
+        <div><i class="sq" style="background-color:#74c476 !important;"></i>$500k - $1M</div>
+        <div><i class="sq" style="background-color:#a1d99b !important;"></i>$0 - $500k</div>
+        <div><i class="sq" style="background-color:#e5f5e0 !important;"></i>$0</div>
+      </div>
     </div>
 </div>
 {% endblock %}
@@ -482,21 +495,39 @@
     style: f => ({ color: RISK_COLORS[f.properties.risk_type] || '#666', weight: 1, fillOpacity: .2 }),
     onEachFeature: (f, l) => l.bindPopup(
       `<strong>${esc(f.properties.name)}</strong><br>${f.properties.risk_type} — ${f.properties.risk_level}`),
-  }).addTo(map);
+  });
   fetch('/api/risk-zones/map/', {credentials: 'same-origin'})
     .then(r => r.json()).then(d => riskLayer.addData(d)).catch(console.error);
 
-  /* Municipal boundaries (off by default) */
+  /* Municipal boundaries (Choropleth by budget allocated) */
+  function getChoroplethColor(d) {
+      return d > 10000000 ? '#00441b' :
+             d > 5000000  ? '#006d2c' :
+             d > 2000000  ? '#238b45' :
+             d > 1000000  ? '#41ab5d' :
+             d > 500000   ? '#74c476' :
+             d > 0        ? '#a1d99b' :
+                            '#e5f5e0';
+  }
   const boundaryLayer = L.geoJSON(null, {
-    style: { color: '#475569', weight: 1, fillOpacity: 0.02, dashArray: '4 3' },
-    onEachFeature: (f, l) => l.bindTooltip(esc(f.properties.name), { sticky: true }),
-  });
+    style: f => ({
+      fillColor: getChoroplethColor(f.properties.budget_allocated),
+      weight: 1,
+      opacity: 1,
+      color: '#ffffff',
+      dashArray: '3',
+      fillOpacity: 0.7
+    }),
+    onEachFeature: (f, l) => {
+      l.bindTooltip(`<strong>${esc(f.properties.name)}</strong><br>Projects: ${f.properties.project_count}<br>Budget: $${fmt(f.properties.budget_allocated)}`, { sticky: true });
+    },
+  }).addTo(map);
   fetch('/manage/areas/boundaries/', {credentials: 'same-origin'})
     .then(r => r.json()).then(d => boundaryLayer.addData(d)).catch(console.error);
 
   /* Project markers */
   let projectsData = null;
-  const projectLayer = L.featureGroup().addTo(map);
+  const projectLayer = L.featureGroup();
 
   function renderProjects() {
     if (!projectsData) return;
@@ -539,11 +570,23 @@
   /* ────────────────────────────────────────────────────────────
      LAYER & FILTER CONTROLS
      ──────────────────────────────────────────────────────────── */
-  const toggle = (el, layer) => el.addEventListener('change',
-      e => e.target.checked ? layer.addTo(map) : map.removeLayer(layer));
-  toggle(document.getElementById('lyrProjects'), projectLayer);
-  toggle(document.getElementById('lyrRisk'), riskLayer);
-  toggle(document.getElementById('lyrBoundaries'), boundaryLayer);
+  const toggle = (el, layer, legendId) => el.addEventListener('change', e => {
+      if (e.target.checked) {
+          layer.addTo(map);
+          document.getElementById(legendId).style.display = 'block';
+      } else {
+          map.removeLayer(layer);
+          document.getElementById(legendId).style.display = 'none';
+      }
+      
+      const anyVisible = ['legend-projects', 'legend-risk', 'legend-boundaries'].some(
+          id => document.getElementById(id).style.display === 'block'
+      );
+      document.querySelector('.map-legend').style.display = anyVisible ? 'block' : 'none';
+  });
+  toggle(document.getElementById('lyrProjects'), projectLayer, 'legend-projects');
+  toggle(document.getElementById('lyrRisk'), riskLayer, 'legend-risk');
+  toggle(document.getElementById('lyrBoundaries'), boundaryLayer, 'legend-boundaries');
   document.getElementById('fltMuni').addEventListener('change', renderProjects);
   document.getElementById('fltStatus').addEventListener('change', renderProjects);
 

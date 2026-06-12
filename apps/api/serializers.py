@@ -103,3 +103,34 @@ class AdministrativeAreaSerializer(serializers.ModelSerializer):
     class Meta:
         model = AdministrativeArea
         fields = ["id", "name", "level", "parent", "is_special_region"]
+
+
+class OfflineProjectUpdateSerializer(serializers.Serializer):
+    """Accepts a single offline-queued progress update for sync."""
+    client_id = serializers.UUIDField()
+    project = serializers.PrimaryKeyRelatedField(queryset=Project.objects.all())
+    progress_percent = serializers.IntegerField(min_value=0, max_value=100)
+    notes = serializers.CharField(required=False, allow_blank=True, default="")
+    update_date = serializers.DateField()
+    attachment_base64 = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class MyProjectSerializer(serializers.ModelSerializer):
+    """Lightweight project data for offline caching."""
+    municipality_name = serializers.CharField(source="municipality.name", read_only=True)
+    current_progress = serializers.SerializerMethodField()
+    last_update_date = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Project
+        fields = [
+            "id", "title", "status", "budget_total", "start_date", "end_date",
+            "municipality_name", "current_progress", "last_update_date",
+        ]
+
+    def get_current_progress(self, obj):
+        return obj.current_progress
+
+    def get_last_update_date(self, obj):
+        latest = obj.latest_update
+        return str(latest.update_date) if latest else None

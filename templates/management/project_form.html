@@ -59,23 +59,29 @@
         <div class="col-xl-9 col-lg-10">
             <div class="card form-card">
                 <div class="card-body p-4 p-md-5">
-                    <div class="form-header d-flex justify-content-between align-items-center">
-                        <h1 class="h3 mb-0 text-dark fw-bold d-flex align-items-center">
+                    <div class="form-header d-flex align-items-center mb-4">
+                        <a href="{{ back_url|default:'javascript:history.back()' }}" class="btn btn-sm btn-light border text-secondary rounded-circle me-3 shadow-sm" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;" title="{% trans 'Go back' %}">
+                            <i class="bi bi-arrow-left fs-5"></i>
+                        </a>
+                        <div class="d-flex align-items-center">
                             {% if form.instance.pk %}
-                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-2 d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px;">
+                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-2 d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px; flex-shrink: 0;">
                                     <i class="bi bi-pencil-square fs-4"></i>
                                 </div>
-                                {% trans "Edit Project" %}
+                                <div>
+                                    <h1 class="h3 mb-1 text-dark fw-bold">{% trans "Edit Project" %}</h1>
+                                    <p class="text-muted mb-0 small">{% trans "Update the project details and geographic boundary." %}</p>
+                                </div>
                             {% else %}
-                                <div class="bg-success bg-opacity-10 text-success rounded-circle p-2 d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px;">
+                                <div class="bg-success bg-opacity-10 text-success rounded-circle p-2 d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px; flex-shrink: 0;">
                                     <i class="bi bi-plus-lg fs-4"></i>
                                 </div>
-                                {% trans "Create New Project" %}
+                                <div>
+                                    <h1 class="h3 mb-1 text-dark fw-bold">{% trans "Create New Project" %}</h1>
+                                    <p class="text-muted mb-0 small">{% trans "Please fill in the required fields below to create a new project." %}</p>
+                                </div>
                             {% endif %}
-                        </h1>
-                        <a href="{% url 'management:project-list' %}" class="btn btn-light rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;" title="{% trans 'Cancel' %}">
-                            <i class="bi bi-x-lg fs-5"></i>
-                        </a>
+                        </div>
                     </div>
 
                     {% if form.non_field_errors %}
@@ -164,14 +170,11 @@
                         </div>
 
                         <!-- Actions -->
-                        <div class="d-flex align-items-center mt-5 pt-4 border-top">
-                            <button class="btn btn-save text-white rounded-pill px-5 py-2 shadow-sm d-flex align-items-center" type="submit">
-                                <i class="bi bi-check2-circle me-2 fs-5"></i>
-                                {% trans "Save Project" %}
+                        <div class="d-flex justify-content-end gap-3 border-top pt-4 mt-5">
+                            <a class="btn btn-light border rounded-pill px-4 py-2 text-secondary fw-medium" href="{{ back_url|default:'javascript:history.back()' }}">{% trans "Cancel" %}</a>
+                            <button class="btn btn-primary rounded-pill px-5 shadow-sm fw-medium d-flex align-items-center" type="submit">
+                                <i class="bi bi-check2 me-2 fs-5"></i>{% trans "Save Project" %}
                             </button>
-                            <a class="btn btn-light rounded-pill px-4 py-2 ms-3 text-muted border fw-medium" href="{% url 'management:project-list' %}">
-                                {% trans "Cancel" %}
-                            </a>
                         </div>
                     </form>
                 </div>

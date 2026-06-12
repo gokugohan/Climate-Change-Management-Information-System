@@ -16,6 +16,7 @@
   <!-- ModernAdmin theme + CCMIS design tokens (CLAUDE.md) -->
   <link href="{% static 'modernadmin/css/main.css' %}" rel="stylesheet">
   <link href="{% static 'css/ccmis.css' %}" rel="stylesheet">
+  <link rel="manifest" href="{% static 'manifest.json' %}">
   {% block extra_head %}{% endblock %}
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
@@ -90,6 +91,12 @@
           <i class="bi bi-bank"></i><span>{% trans "Funding Partners" %}</span>
         </a>
       </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.resolver_match.url_name == 'field-tracker' %}active{% endif %}" href="{% url 'management:field-tracker' %}" data-sidebar-tooltip="{% trans 'Field Tracker' %}">
+          <i class="bi bi-phone"></i><span>{% trans "Field Tracker" %}</span>
+          <span class="badge bg-warning text-dark rounded-pill ms-auto offline-sync-badge" style="display:none;font-size:.65rem;"></span>
+        </a>
+      </li>
 
       <li class="nav-heading">{% trans "Analytics" %}</li>
       <li class="nav-item">
@@ -103,8 +110,13 @@
         </a>
       </li>
       <li class="nav-item">
-        <a class="nav-link {% if 'report' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'management:report-hub' %}" data-sidebar-tooltip="{% trans 'Reports' %}">
+        <a class="nav-link {% if 'report' in request.resolver_match.url_name and 'export' not in request.resolver_match.url_name %}active{% endif %}" href="{% url 'management:report-hub' %}" data-sidebar-tooltip="{% trans 'Reports' %}">
           <i class="bi bi-file-earmark-bar-graph"></i><span>{% trans "Reports" %}</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if 'export' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'management:export-list' %}" data-sidebar-tooltip="{% trans 'Export History' %}">
+          <i class="bi bi-cloud-download"></i><span>{% trans "Export History" %}</span>
         </a>
       </li>
 
@@ -247,6 +259,79 @@
   });
 </script>
 <script src="{% static 'modernadmin/js/main.js' %}"></script>
+
+<!-- Export Notification Toast Container -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1060;">
+  <div id="exportReadyToast" class="toast align-items-center text-bg-success border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body d-flex align-items-center gap-2">
+        <i class="bi bi-check-circle-fill fs-5"></i>
+        <div>
+          <strong class="d-block">{% trans "Report Ready" %}</strong>
+          <span class="small" id="exportReadyMessage">{% trans "Your export is complete." %}</span>
+        </div>
+      </div>
+      <div class="ms-auto p-2 d-flex align-items-center">
+        <a href="#" id="exportReadyDownload" class="btn btn-sm btn-light rounded-pill px-3 fw-bold text-success me-2">{% trans "Download" %}</a>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // Only poll if user is authenticated (indicated by existence of logout button)
+    if (!document.querySelector(`form[action="{% url 'logout' %}"]`)) return;
+
+    let pollInterval = setInterval(checkExports, 15000);
+    const notifiedKey = 'ccmis_notified_exports';
+
+    async function checkExports() {
+      try {
+        const response = await fetch('{% url "management:export-recent" %}');
+        if (!response.ok) return;
+        
+        const data = await response.json();
+        const notified = JSON.parse(sessionStorage.getItem(notifiedKey) || '[]');
+        
+        // Find tasks that haven't been notified yet
+        const unnotified = data.tasks.filter(t => !notified.includes(t.id));
+        
+        if (unnotified.length > 0) {
+          const task = unnotified[0]; // Show toast for the most recent one
+          
+          document.getElementById('exportReadyMessage').textContent = task.report_type + ' (' + task.format + ') is ready.';
+          
+          const downloadUrlTemplate = '{% url "management:export-download" "00000000-0000-0000-0000-000000000000" %}';
+          document.getElementById('exportReadyDownload').href = downloadUrlTemplate.replace('00000000-0000-0000-0000-000000000000', task.id);
+          
+          const toastEl = document.getElementById('exportReadyToast');
+          const toast = new bootstrap.Toast(toastEl, { autohide: true, delay: 15000 });
+          toast.show();
+          
+          // Mark all fetched tasks as notified to avoid spam
+          const allTaskIds = data.tasks.map(t => t.id);
+          const newNotified = Array.from(new Set([...notified, ...allTaskIds]));
+          sessionStorage.setItem(notifiedKey, JSON.stringify(newNotified));
+        }
+      } catch (e) {
+        console.error('Export polling error', e);
+      }
+    }
+    
+    // Initial check on load
+    setTimeout(checkExports, 2000);
+  });
+</script>
+
 {% block extra_js %}{% endblock %}
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js', {scope: '/'})
+    .then(reg => console.log('SW registered:', reg.scope))
+    .catch(err => console.warn('SW registration failed:', err));
+}
+</script>
 </body>
 </html>

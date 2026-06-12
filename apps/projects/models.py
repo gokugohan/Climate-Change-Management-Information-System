@@ -313,6 +313,13 @@ class ProjectUpdate(models.Model):
     notes = models.TextField(_("notes"), blank=True)
     update_date = models.DateField(_("update date"))
     attachment = models.FileField(_("attachment"), upload_to="updates/", blank=True, null=True)
+    client_id = models.UUIDField(
+        _("client sync ID"),
+        null=True,
+        blank=True,
+        unique=True,
+        help_text=_("Client-generated UUID for offline sync deduplication."),
+    )
 
     history = HistoricalRecords()
 

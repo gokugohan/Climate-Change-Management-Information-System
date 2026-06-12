@@ -1,0 +1,296 @@
+{% load i18n static %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Timor-Leste CCMIS Map{% endblock %}</title>
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Vendor CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" rel="stylesheet">
+  <!-- ModernAdmin theme + CCMIS design tokens -->
+  <link href="{% static 'modernadmin/css/main.css' %}" rel="stylesheet">
+  <link href="{% static 'css/ccmis.css' %}" rel="stylesheet">
+  
+  <style>
+    /* Full-screen layout overrides */
+    body { 
+        padding-top: var(--header-height, 60px); 
+        overflow: hidden; 
+    }
+    .header { 
+        width: 100%; 
+        left: 0; 
+        padding: 0 1rem; 
+        display: flex; 
+        align-items: center; 
+        justify-content: space-between; 
+        z-index: 1030; 
+        position: fixed; 
+        top: 0; 
+        background: var(--header-bg); 
+        border-bottom: 1px solid var(--header-border); 
+        box-shadow: var(--header-shadow); 
+        height: var(--header-height, 60px); 
+    }
+    .main { 
+        margin-left: 0; 
+        padding: 0; 
+        height: calc(100vh - var(--header-height, 60px)); 
+        width: 100vw; 
+        overflow: hidden; 
+        margin-top: 0;
+    }
+    .main-content { 
+        padding: 0; 
+        max-width: 100%; 
+        height: 100%; 
+    }
+    
+    /* Top Navbar styles */
+    .header-nav { 
+        display: flex; 
+        align-items: center; 
+        gap: 0.5rem; 
+        flex: 1; 
+        margin-left: 2rem; 
+    }
+    .header-nav .nav-link { 
+        color: var(--nav-color); 
+        font-weight: 500; 
+        font-size: 0.95rem; 
+        padding: 0.5rem 0.75rem;
+        border-radius: var(--radius-md);
+        transition: all var(--transition-fast);
+    }
+    .header-nav .nav-link:hover, .header-nav .nav-link.active { 
+        color: var(--nav-hover-color); 
+        background: color-mix(in srgb, var(--accent-color) 10%, transparent);
+    }
+    .nav-item.dropdown .dropdown-menu { 
+        font-size: 0.9rem; 
+        border-radius: 0.5rem; 
+        box-shadow: var(--shadow-md); 
+        border: 1px solid var(--border-color); 
+        padding: 0.5rem;
+    }
+    .dropdown-item {
+        border-radius: var(--radius-sm);
+        padding: 0.4rem 1rem;
+    }
+    
+    [data-theme="dark"] .dropdown-menu { 
+        background: var(--nav-dropdown-background-color); 
+        border-color: var(--border-color); 
+    }
+    [data-theme="dark"] .dropdown-item { 
+        color: var(--nav-dropdown-color); 
+    }
+    [data-theme="dark"] .dropdown-item:hover { 
+        background: rgba(99, 102, 241, 0.15); 
+        color: var(--nav-dropdown-hover-color); 
+    }
+    
+    @media (max-width: 991.98px) {
+      .header-nav { display: none; }
+    }
+  </style>
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+
+<header class="header">
+  <div class="d-flex align-items-center">
+    <a href="{% url 'management:home' %}" class="text-decoration-none d-flex align-items-center gap-2">
+      <span class="fs-4">🌏</span> <span class="fw-bold fs-5" style="color: var(--heading-color);">CCMIS</span>
+    </a>
+    
+    <!-- Topbar navigation -->
+    <nav class="header-nav d-none d-lg-flex">
+      <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'management:home' %}">
+        <i class="bi bi-speedometer2 me-1"></i>{% trans "Dashboard" %}
+      </a>
+      
+      <div class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+          <i class="bi bi-folder2-open me-1"></i>{% trans "Portfolio" %}
+        </a>
+        <ul class="dropdown-menu">
+          <li><a class="dropdown-item" href="{% url 'management:project-list' %}">{% trans "Project List" %}</a></li>
+          <li><a class="dropdown-item" href="{% url 'management:progress-list' %}">{% trans "Progress Tracking" %}</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item" href="{% url 'management:funder-list' %}">{% trans "Funding Partners" %}</a></li>
+        </ul>
+      </div>
+
+      <div class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+          <i class="bi bi-bar-chart me-1"></i>{% trans "Analytics" %}
+        </a>
+        <ul class="dropdown-menu">
+          <li><a class="dropdown-item" href="{% url 'management:budget-dashboard' %}">{% trans "Budget Dashboard" %}</a></li>
+          <li><a class="dropdown-item" href="{% url 'management:risk-dashboard' %}">{% trans "Climate Risk" %}</a></li>
+          <li><a class="dropdown-item" href="{% url 'management:report-hub' %}">{% trans "Reports" %}</a></li>
+          <li><a class="dropdown-item" href="{% url 'management:export-list' %}">{% trans "Export History" %}</a></li>
+        </ul>
+      </div>
+
+      <div class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+          <i class="bi bi-geo-alt me-1"></i>{% trans "GIS Data" %}
+        </a>
+        <ul class="dropdown-menu">
+          <li><a class="dropdown-item" href="{% url 'management:riskzone-list' %}">{% trans "Risk Zones" %}</a></li>
+          <li><a class="dropdown-item" href="{% url 'management:area-list' %}">{% trans "Boundaries" %}</a></li>
+        </ul>
+      </div>
+      
+      {% if user.is_admin_role or user.is_auditor %}
+      <div class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+          <i class="bi bi-gear me-1"></i>{% trans "Administration" %}
+        </a>
+        <ul class="dropdown-menu">
+          {% if user.is_admin_role %}
+          <li><a class="dropdown-item" href="{% url 'management:user-list' %}">{% trans "Users & Roles" %}</a></li>
+          <li><a class="dropdown-item" href="{% url 'management:settings' %}">{% trans "Settings" %}</a></li>
+          {% endif %}
+          {% if user.is_admin_role or user.is_auditor %}
+          <li><a class="dropdown-item" href="{% url 'management:audit-trail' %}">{% trans "Audit Trail" %}</a></li>
+          {% endif %}
+        </ul>
+      </div>
+      {% endif %}
+    </nav>
+  </div>
+
+  <div class="header-right d-flex align-items-center gap-2">
+    <button class="btn btn-sm rounded-circle shadow-sm" id="darkModeBtn" style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:var(--surface-color);border:1px solid var(--border-color); color: var(--default-color);" title="{% trans 'Toggle theme' %}">
+      <i class="bi bi-moon-stars" id="themeIcon"></i>
+    </button>
+    <div class="dropdown">
+      <button class="btn btn-sm btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
+        <i class="bi bi-person-circle fs-6"></i> <span class="d-none d-md-inline">{{ user.get_username }}</span>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2">
+        <li><span class="dropdown-item-text small text-muted">{% trans "Role:" %} {{ user.get_role_display }}</span></li>
+        {% if user.is_superuser %}
+        <li><a class="dropdown-item" href="/admin/"><i class="bi bi-database me-2"></i>{% trans "Django Admin" %}</a></li>
+        {% endif %}
+        <li><hr class="dropdown-divider"></li>
+        <li>
+          <form action="{% url 'logout' %}" method="post" class="m-0">
+            {% csrf_token %}
+            <button class="dropdown-item text-danger fw-medium" type="submit"><i class="bi bi-box-arrow-right me-2"></i>{% trans "Log out" %}</button>
+          </form>
+        </li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+  <div class="main-content">
+    {% if messages %}
+      <div class="position-absolute top-0 start-50 translate-middle-x p-3 mt-4" style="z-index: 1050; width: 100%; max-width: 600px;">
+      {% for m in messages %}
+        <div class="alert alert-{{ m.tags|default:'info' }} alert-dismissible fade show shadow" role="alert">
+          {{ m }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+<!-- Shared confirm modal -->
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+    <div class="modal-content">
+      <div class="modal-body text-center p-4">
+        <div class="stat-card-icon danger mx-auto mb-3" style="width:52px;height:52px;font-size:1.4rem;">
+          <i class="bi bi-exclamation-triangle"></i>
+        </div>
+        <h5 class="mb-2">{% trans "Please confirm" %}</h5>
+        <p class="text-muted mb-0" id="confirmModalText"></p>
+      </div>
+      <div class="modal-footer border-0 justify-content-center pb-4 pt-0">
+        <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
+        <button type="button" class="btn btn-danger rounded-3 px-4" id="confirmModalOk">
+          <i class="bi bi-trash me-1"></i>{% trans "Delete" %}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Vendor JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js"
+        integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<script>
+  function initDatepickers(root) {
+    (root.querySelectorAll ? root : document)
+      .querySelectorAll('input[data-datepicker]:not(.flatpickr-input)')
+      .forEach(el => flatpickr(el, { dateFormat: 'Y-m-d', allowInput: true }));
+  }
+  function initTooltips(root) {
+    (root.querySelectorAll ? root : document)
+      .querySelectorAll('[data-bs-toggle="tooltip"]')
+      .forEach(el => bootstrap.Tooltip.getOrCreateInstance(el));
+  }
+  document.addEventListener('DOMContentLoaded', () => { initDatepickers(document); initTooltips(document); });
+  document.body.addEventListener('htmx:afterSwap', e => { initDatepickers(e.target); initTooltips(e.target); });
+
+  document.body.addEventListener('htmx:confirm', function (evt) {
+    if (!evt.detail.question) return;
+    evt.preventDefault();
+    const modalEl = document.getElementById('confirmModal');
+    const okBtn = document.getElementById('confirmModalOk');
+    document.getElementById('confirmModalText').textContent = evt.detail.question;
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    const onOk = () => { modal.hide(); evt.detail.issueRequest(true); };
+    okBtn.addEventListener('click', onOk, { once: true });
+    modalEl.addEventListener('hidden.bs.modal',
+      () => okBtn.removeEventListener('click', onOk), { once: true });
+    modal.show();
+  });
+</script>
+<script src="{% static 'modernadmin/js/theme.js' %}"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const themeIcon = document.getElementById('themeIcon');
+    if (!themeIcon) return;
+    function updateIcon() {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      themeIcon.className = isDark ? 'bi bi-sun-fill text-warning' : 'bi bi-moon-stars text-primary';
+    }
+    updateIcon();
+    new MutationObserver(updateIcon).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    
+    // Add logic to manually toggle theme if theme.js misses the new button id
+    document.getElementById('darkModeBtn')?.addEventListener('click', () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      if (isDark) {
+        document.documentElement.setAttribute('data-theme', 'light');
+        localStorage.setItem('theme', 'light');
+      } else {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        localStorage.setItem('theme', 'dark');
+      }
+    });
+  });
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

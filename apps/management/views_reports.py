@@ -157,16 +157,27 @@ class BudgetReportView(_BaseReportView):
 
     def get_report_context(self):
         fmt = self.request.GET.get("format", "html")
+        filters = {}
+        for key in ["year", "municipality", "funder", "min_allocated", "max_allocated", "min_spent", "max_spent"]:
+            if self.request.GET.get(key):
+                try:
+                    filters[key] = int(self.request.GET[key]) if key in ["year", "municipality", "funder"] else float(self.request.GET[key])
+                except ValueError:
+                    pass
         if fmt == "html":
             page = self.request.GET.get("page", 1)
-            return reports.budget_report_data(self._year(), page=page)
-        return reports.budget_report_data(self._year())
+            return reports.budget_report_data(filters=filters, page=page)
+        return reports.budget_report_data(filters=filters)
 
     def get(self, request, *args, **kwargs):
         response = super().get(request, *args, **kwargs)
         if request.GET.get("format", "html") == "html" and hasattr(response, "context_data"):
             data = response.context_data["data"]
             response.context_data["page_obj"] = data.get("page_obj")
+            from apps.geo.models import AdministrativeArea
+            from apps.projects.models import FundingOrganization
+            response.context_data["municipalities"] = AdministrativeArea.objects.filter(level="MUNICIPALITY").order_by("name")
+            response.context_data["funders"] = FundingOrganization.objects.all().order_by("name")
         return response
 
     def build_xlsx(self, ws, wb, data):
@@ -279,24 +290,22 @@ class ExportTaskCreateView(LoginRequiredMixin, View):
 
         report_type = request.POST.get("report_type", "BUDGET")
         fmt = request.POST.get("format", "PDF").upper()
-        year = request.POST.get("year")
-        if year:
-            try:
-                year = int(year)
-            except ValueError:
-                year = None
-
         base_url = request.build_absolute_uri("/")
+        
+        parameters = {"base_url": base_url}
+        for key in ["year", "municipality", "funder", "min_allocated", "max_allocated", "min_spent", "max_spent"]:
+            if request.POST.get(key):
+                try:
+                    parameters[key] = int(request.POST[key]) if key in ["year", "municipality", "funder"] else float(request.POST[key])
+                except ValueError:
+                    pass
 
         from .models import ExportTask
         task = ExportTask.objects.create(
             user=request.user,
             report_type=report_type,
             format=fmt,
-            parameters={
-                "year": year,
-                "base_url": base_url,
-            }
+            parameters=parameters
         )
 
         import threading
@@ -332,4 +341,140 @@ class ExportTaskDownloadView(LoginRequiredMixin, View):
         if task.status != "SUCCESS" or not task.result_file:
             raise Http404("Export is not ready or failed.")
         return FileResponse(task.result_file.open("rb"), as_attachment=True, filename=task.result_file.name.split("/")[-1])
+
+
+from django.views.generic import ListView
+from django.utils.translation import gettext_lazy as _
+
+class ExportListView(LoginRequiredMixin, ListView):
+    template_name = "management/reports/export_list.html"
+    context_object_name = "exports"
+    paginate_by = 20
+
+    def get_queryset(self):
+        from .models import ExportTask
+        user = self.request.user
+        qs = ExportTask.objects.select_related("user")
+        # Admins see ALL exports; regular users see only their own
+        if not getattr(user, "is_admin_role", False):
+            qs = qs.filter(user=user)
+        # Optional filter by user
+        user_filter = self.request.GET.get("user")
+        if user_filter and getattr(user, "is_admin_role", False):
+            qs = qs.filter(user__username__icontains=user_filter)
+        # Optional filter by status
+        status_filter = self.request.GET.get("status")
+        if status_filter:
+            qs = qs.filter(status=status_filter)
+        return qs.order_by("-created_at")
+
+    def get_context_data(self, **kwargs):
+        from .models import ExportTask
+        import os
+        from django.conf import settings
+        context = super().get_context_data(**kwargs)
+        context["page_title"] = _("Export History")
+        context["is_admin"] = getattr(self.request.user, "is_admin_role", False)
+        context["status_choices"] = [("SUCCESS", _("Ready")), ("PROCESSING", _("Processing")),
+                                      ("PENDING", _("Pending")), ("FAILED", _("Failed"))]
+        context["current_status"] = self.request.GET.get("status", "")
+        context["current_user"] = self.request.GET.get("user", "")
+        # Disk usage summary for admins
+        if getattr(self.request.user, "is_admin_role", False):
+            total_tasks = ExportTask.objects.count()
+            success_tasks = ExportTask.objects.filter(status="SUCCESS").count()
+            exports_dir = os.path.join(settings.MEDIA_ROOT, "exports")
+            total_size = 0
+            if os.path.isdir(exports_dir):
+                for f in os.scandir(exports_dir):
+                    if f.is_file():
+                        total_size += f.stat().st_size
+            context["total_tasks"] = total_tasks
+            context["success_tasks"] = success_tasks
+            context["exports_disk_mb"] = round(total_size / (1024 * 1024), 2)
+        return context
+
+
+class ExportTaskDeleteView(LoginRequiredMixin, View):
+    def post(self, request, pk):
+        from .models import ExportTask
+        from django.shortcuts import get_object_or_404
+        from django.http import JsonResponse
+        from django.core.exceptions import PermissionDenied
+        import os
+
+        task = get_object_or_404(ExportTask, pk=pk)
+
+        # Only admin or the task owner can delete
+        is_admin = getattr(request.user, "is_admin_role", False)
+        if task.user != request.user and not is_admin:
+            raise PermissionDenied()
+
+        # Delete the physical file from disk first
+        if task.result_file:
+            try:
+                task.result_file.delete(save=False)
+            except Exception:
+                pass
+
+        task.delete()
+        return JsonResponse({"status": "deleted"})
+
+
+class ExportBulkDeleteView(LoginRequiredMixin, View):
+    def post(self, request):
+        from .models import ExportTask
+        from django.http import JsonResponse
+        import json
+        
+        try:
+            data = json.loads(request.body)
+            task_ids = data.get("task_ids", [])
+        except Exception:
+            return JsonResponse({"error": "Invalid data"}, status=400)
+
+        is_admin = getattr(request.user, "is_admin_role", False)
+        
+        # Only query tasks the user has permission to delete
+        qs = ExportTask.objects.filter(id__in=task_ids)
+        if not is_admin:
+            qs = qs.filter(user=request.user)
+
+        deleted_count = 0
+        for task in qs:
+            if task.result_file:
+                try:
+                    task.result_file.delete(save=False)
+                except Exception:
+                    pass
+            task.delete()
+            deleted_count += 1
+
+        return JsonResponse({"status": "success", "deleted_count": deleted_count})
+
+
+class ExportTaskRecentView(LoginRequiredMixin, View):
+    def get(self, request):
+        from .models import ExportTask
+        from django.http import JsonResponse
+        from django.utils import timezone
+        import datetime
+        
+        # Check exports from the last 24 hours
+        recent_threshold = timezone.now() - datetime.timedelta(hours=24)
+        tasks = ExportTask.objects.filter(
+            user=request.user, 
+            status="SUCCESS", 
+            created_at__gte=recent_threshold
+        ).order_by("-created_at")[:10]
+        
+        data = []
+        for t in tasks:
+            data.append({
+                "id": str(t.id),
+                "report_type": t.report_type,
+                "format": t.format,
+                "created_at": t.created_at.isoformat(),
+            })
+        return JsonResponse({"tasks": data})
 

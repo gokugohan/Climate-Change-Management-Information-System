@@ -3,11 +3,14 @@
 {% block title %}{{ title }} — CCMIS{% endblock %}
 {% block extra_head %}
 <style>
+  /* Base page background is handled by theme */
+  
   .report-header {
-      background: #fff;
+      background: #ffffff;
+      border: 1px solid #dee2e6;
       border-radius: 1rem;
-      padding: 2rem;
-      box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+      padding: 1.5rem 2rem;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02), 0 2px 4px -1px rgba(0,0,0,0.01);
       margin-bottom: 2rem;
   }
   .report-meta {
@@ -16,71 +19,97 @@
       padding: 1rem 1.5rem;
       border-left: 4px solid #0d6efd;
   }
+  
+  /* Modern Premium Table Styles */
   .table-custom {
       border-collapse: separate;
       border-spacing: 0;
+      width: 100%;
+  }
+  .table-custom thead {
+      position: sticky;
+      top: 0;
+      z-index: 10;
   }
   .table-custom th {
-      border-bottom-width: 1px;
+      border-bottom: 2px solid #dee2e6;
       font-weight: 600;
       text-transform: uppercase;
       font-size: 0.75rem;
       letter-spacing: 0.05em;
       color: #6c757d;
-      padding: 1rem;
-      background-color: #f8f9fa;
+      padding: 1.25rem 1rem;
+      background-color: rgba(248, 249, 250, 0.95);
+      backdrop-filter: blur(8px);
   }
-  .table-custom th:first-child { border-top-left-radius: 0.5rem; }
-  .table-custom th:last-child { border-top-right-radius: 0.5rem; }
   .table-custom td {
-      padding: 1rem;
+      padding: 1.25rem 1rem;
       vertical-align: middle;
-      border-bottom: 1px solid #f0f2f5;
+      border-bottom: 1px solid #f8f9fa;
+      color: #212529;
   }
-  .table-custom tbody tr { transition: background-color 0.15s ease; }
-  .table-custom tbody tr:hover { background-color: #f8f9fa; }
-  .table-custom tfoot td {
+  .table-custom tbody tr { transition: all 0.2s ease; }
+  .table-custom tbody tr:hover {
+      background-color: #f1f5f9;
+  }
+  .table-custom tfoot td, .table-custom tr.total td {
       background-color: #f8f9fa;
       font-weight: bold;
-      border-top: 2px solid #dee2e6;
+      border-top: 2px solid #ced4da;
+      color: #212529;
   }
-  .table-custom tfoot td:first-child { border-bottom-left-radius: 0.5rem; }
-  .table-custom tfoot td:last-child { border-bottom-right-radius: 0.5rem; }
   
-  .progress-thin { height: 6px; border-radius: 1rem; overflow: hidden; background-color: #e9ecef; }
-  .progress-thin .progress-bar { border-radius: 1rem; }
+  /* Progress Bars */
+  .progress-thin {
+      height: 6px;
+      border-radius: 1rem;
+      overflow: hidden;
+      background-color: #e9ecef;
+  }
+  .progress-thin .progress-bar {
+      border-radius: 1rem;
+      transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+  }
 
   /* PDF-only elements hidden on screen */
   .util-bar-container { display: none; }
 
   /* Export Offcanvas styles */
   #exportOffcanvas .offcanvas-header {
-      background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+      background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 100%);
       color: #fff;
   }
   #exportOffcanvas .btn-close { filter: brightness(0) invert(1); }
   .export-format-card {
-      border: 2px solid #e9ecef;
-      border-radius: 0.75rem;
-      padding: 1rem 1.25rem;
+      border: 2px solid #dee2e6;
+      border-radius: 1rem;
+      padding: 1.25rem;
       cursor: pointer;
       transition: all 0.2s ease;
       background: #fff;
   }
-  .export-format-card:hover { border-color: #0d6efd; background: #f0f6ff; }
+  .export-format-card:hover { border-color: #0d6efd; background: #f8f9fa; }
   .export-format-card.selected {
       border-color: #0d6efd;
-      background: linear-gradient(135deg, #f0f6ff 0%, #e8f0fe 100%);
+      background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
       box-shadow: 0 0 0 3px rgba(13,110,253,0.15);
   }
   .export-format-card .format-icon {
-      width: 44px; height: 44px;
+      width: 48px; height: 48px;
       border-radius: 0.75rem;
       display: flex; align-items: center; justify-content: center;
-      font-size: 1.25rem;
+      font-size: 1.5rem;
   }
-  .export-format-card .format-icon.pdf { background: #fff0f0; color: #dc3545; }
-  .export-format-card .format-icon.xlsx { background: #e8f5e9; color: #198754; }
+  .export-format-card .format-icon.pdf { background: #f8d7da; color: #dc3545; }
+  .export-format-card .format-icon.xlsx { background: #d1e7dd; color: #198754; }
+  
+  /* Filter Panel */
+  .filter-panel {
+      background: #ffffff;
+      border: 1px solid #dee2e6;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+      border-radius: 1rem;
+  }
 </style>
 {% endblock %}
 {% block content %}
@@ -91,33 +120,92 @@
       <h1 class="h3 fw-bold text-dark mb-2">{{ title }}</h1>
       <nav aria-label="breadcrumb">
         <ol class="breadcrumb mb-0">
-          <li class="breadcrumb-item"><a href="{% url 'management:home' %}" class="text-decoration-none">CCMIS</a></li>
-          <li class="breadcrumb-item"><a href="{% url 'management:report-hub' %}" class="text-decoration-none">{% trans "Reports" %}</a></li>
-          <li class="breadcrumb-item active" aria-current="page">{{ title }}</li>
+          <li class="breadcrumb-item"><a href="{% url 'management:home' %}" class="text-decoration-none fw-medium">CCMIS</a></li>
+          <li class="breadcrumb-item"><a href="{% url 'management:report-hub' %}" class="text-decoration-none fw-medium">{% trans "Reports" %}</a></li>
+          <li class="breadcrumb-item active text-muted fw-medium" aria-current="page">{{ title }}</li>
         </ol>
       </nav>
     </div>
-    {% if can_export %}
-    <div>
-      <button class="btn btn-primary rounded-pill px-4 shadow-sm d-flex align-items-center"
+    <div class="d-flex gap-2">
+      {% if report_type == "BUDGET" %}
+      <button class="btn btn-outline-primary rounded-3 px-4 d-flex align-items-center fw-medium bg-white"
+              type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse"
+              aria-expanded="false" aria-controls="filterCollapse">
+        <i class="bi bi-funnel-fill me-2"></i>{% trans "Filter Report" %}
+      </button>
+      {% endif %}
+      {% if can_export %}
+      <button class="btn btn-primary rounded-3 px-4 d-flex align-items-center fw-medium"
               type="button" data-bs-toggle="offcanvas" data-bs-target="#exportOffcanvas"
               aria-controls="exportOffcanvas" id="btnOpenExport">
-        <i class="bi bi-download me-2"></i>{% trans "Export Report" %}
+        <i class="bi bi-cloud-download-fill me-2"></i>{% trans "Export Report" %}
       </button>
+      {% endif %}
     </div>
-    {% endif %}
   </div>
 
   <div class="report-meta d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center mt-2">
     <div class="d-flex align-items-center text-muted small">
-      <i class="bi bi-clock-history me-2 text-primary fs-6"></i>
-      <span>{% trans "Generated on" %} <span class="fw-medium text-dark">{{ generated_at|date:"Y-m-d H:i" }}</span> {% trans "by" %} <span class="fw-medium text-dark">{{ generated_by }}</span></span>
+      <i class="bi bi-clock-history me-2 text-primary fs-5"></i>
+      <span>{% trans "Generated on" %} <span class="fw-bold text-dark">{{ generated_at|date:"Y-m-d H:i" }}</span> {% trans "by" %} <span class="fw-bold text-dark">{{ generated_by }}</span></span>
     </div>
     <div class="d-flex align-items-center text-muted small">
-      <i class="bi bi-building me-2 text-primary fs-6"></i>
-      <span>{% trans "National Directorate for Climate Change (NDCC), Timor-Leste" %}</span>
+      <i class="bi bi-building me-2 text-primary fs-5"></i>
+      <span class="fw-medium">{% trans "National Directorate for Climate Change (NDCC), Timor-Leste" %}</span>
     </div>
   </div>
+
+  {% if report_type == "BUDGET" %}
+  <div class="collapse {% if data.filters %}show{% endif %} mt-3" id="filterCollapse">
+    <div class="card card-body filter-panel p-4 border-0 bg-light rounded-4">
+      <form method="get" class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label small fw-bold text-muted text-uppercase mb-1">{% trans "Fiscal Year" %}</label>
+          <input type="number" name="year" class="form-control" value="{{ data.filters.year|default:'' }}" placeholder="e.g. 2024">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-bold text-muted text-uppercase mb-1">{% trans "Municipality" %}</label>
+          <select name="municipality" class="form-select">
+            <option value="">{% trans "All Municipalities" %}</option>
+            {% for m in municipalities %}
+            <option value="{{ m.id }}" {% if data.filters.municipality == m.id %}selected{% endif %}>{{ m.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-bold text-muted text-uppercase mb-1">{% trans "Funder" %}</label>
+          <select name="funder" class="form-select">
+            <option value="">{% trans "All Funders" %}</option>
+            {% for f in funders %}
+            <option value="{{ f.id }}" {% if data.filters.funder == f.id %}selected{% endif %}>{{ f.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3 d-flex align-items-end gap-2">
+          <button type="submit" class="btn btn-primary w-100 rounded-3">{% trans "Apply Filters" %}</button>
+          <a href="?" class="btn btn-outline-secondary rounded-3">{% trans "Clear" %}</a>
+        </div>
+        
+        <div class="col-md-3">
+          <label class="form-label small fw-bold text-muted text-uppercase mb-1">{% trans "Min Allocated" %}</label>
+          <input type="number" step="0.01" name="min_allocated" class="form-control" value="{{ data.filters.min_allocated|default:'' }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-bold text-muted text-uppercase mb-1">{% trans "Max Allocated" %}</label>
+          <input type="number" step="0.01" name="max_allocated" class="form-control" value="{{ data.filters.max_allocated|default:'' }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-bold text-muted text-uppercase mb-1">{% trans "Min Spent" %}</label>
+          <input type="number" step="0.01" name="min_spent" class="form-control" value="{{ data.filters.min_spent|default:'' }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-bold text-muted text-uppercase mb-1">{% trans "Max Spent" %}</label>
+          <input type="number" step="0.01" name="max_spent" class="form-control" value="{{ data.filters.max_spent|default:'' }}">
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
 </div>
 
 <div class="card border-0 shadow-sm" style="border-radius: 1rem; overflow: hidden;">
@@ -146,7 +234,7 @@
       {% csrf_token %}
 
       <!-- Report Type (hidden, driven by current report) -->
-      <input type="hidden" name="report_type" value="BUDGET">
+      <input type="hidden" name="report_type" value="{{ report_type }}">
 
       <!-- Format selection -->
       <label class="form-label fw-semibold mb-2">{% trans "Choose Format" %}</label>
@@ -169,18 +257,26 @@
         </label>
       </div>
 
-      <!-- Year filter (optional) -->
-      <label class="form-label fw-semibold mb-2" for="exportYear">{% trans "Fiscal Year" %} <span class="text-muted fw-normal">({% trans "optional" %})</span></label>
-      <select class="form-select mb-4" name="year" id="exportYear">
-        <option value="">{% trans "All years" %}</option>
-        {% for y in data.years %}
-        <option value="{{ y }}" {% if data.year == y %}selected{% endif %}>{{ y }}</option>
-        {% empty %}
-        {% load tz %}
-        {% now "Y" as current_year %}
-        <option value="{{ current_year }}">{{ current_year }}</option>
-        {% endfor %}
-      </select>
+      {% if report_type == "BUDGET" %}
+        {% if data.filters %}
+          <div class="alert alert-info py-2 px-3 small rounded-3 mb-4">
+            <i class="bi bi-funnel-fill me-2"></i>{% trans "Export will apply your active filters." %}
+          </div>
+          {% for k, v in data.filters.items %}
+            {% if v %}
+              <input type="hidden" name="{{ k }}" value="{{ v }}">
+            {% endif %}
+          {% endfor %}
+        {% else %}
+          <!-- Allow exporting a specific year if no filters active -->
+          <label class="form-label fw-semibold mb-2" for="exportYear">{% trans "Fiscal Year" %} <span class="text-muted fw-normal">({% trans "optional" %})</span></label>
+          <input type="number" class="form-control mb-4" name="year" id="exportYear" placeholder="e.g. 2024">
+        {% endif %}
+      {% else %}
+        <!-- Year filter for other reports -->
+        <label class="form-label fw-semibold mb-2" for="exportYear">{% trans "Fiscal Year" %} <span class="text-muted fw-normal">({% trans "optional" %})</span></label>
+        <input type="number" class="form-control mb-4" name="year" id="exportYear" value="{{ data.year|default:'' }}">
+      {% endif %}
 
       <hr class="my-3">
 

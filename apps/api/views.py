@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.geo.models import AdministrativeArea, RiskZone
-from apps.projects.models import Budget, Project
+from apps.projects.models import Budget, Project, ProjectUpdate
 
 from .permissions import RoleBasedAccess
 from .serializers import (
@@ -218,3 +218,61 @@ class MunicipalityRiskSummaryView(APIView):
                 "by_status": list(by_status),
             }
         )
+
+import base64
+import uuid
+from django.core.files.base import ContentFile
+
+class MyProjectsView(APIView):
+    """GET /api/my-projects/ — lightweight project list for offline caching.
+    Returns only projects created by the authenticated user."""
+    permission_classes = [RoleBasedAccess]
+
+    def get(self, request):
+        from .serializers import MyProjectSerializer
+        qs = Project.objects.filter(
+            created_by=request.user
+        ).select_related("municipality").prefetch_related("updates")
+        data = MyProjectSerializer(qs, many=True).data
+        return Response(data)
+
+class OfflineSyncView(APIView):
+    """POST /api/sync/updates/ — batch-sync offline-queued progress updates.
+    Deduplicates by client_id. Manual sync triggered by user."""
+    permission_classes = [RoleBasedAccess]
+
+    def post(self, request):
+        from .serializers import OfflineProjectUpdateSerializer
+        updates = request.data if isinstance(request.data, list) else [request.data]
+        synced = []
+        errors = []
+        for item in updates:
+            ser = OfflineProjectUpdateSerializer(data=item)
+            if not ser.is_valid():
+                errors.append({"client_id": str(item.get("client_id", "")), "errors": ser.errors})
+                continue
+            cid = ser.validated_data["client_id"]
+            # Dedup: skip if already synced
+            existing = ProjectUpdate.objects.filter(client_id=cid).first()
+            if existing:
+                synced.append({"client_id": str(cid), "server_id": existing.id, "status": "already_synced"})
+                continue
+            # Create the update
+            attachment = None
+            b64 = ser.validated_data.get("attachment_base64")
+            if b64:
+                try:
+                    file_data = base64.b64decode(b64)
+                    attachment = ContentFile(file_data, name=f"{cid}.jpg")
+                except Exception:
+                    pass
+            pu = ProjectUpdate.objects.create(
+                project=ser.validated_data["project"],
+                progress_percent=ser.validated_data["progress_percent"],
+                notes=ser.validated_data.get("notes", ""),
+                update_date=ser.validated_data["update_date"],
+                attachment=attachment,
+                client_id=cid,
+            )
+            synced.append({"client_id": str(cid), "server_id": pu.id, "status": "created"})
+        return Response({"synced": synced, "errors": errors})

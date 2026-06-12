@@ -15,6 +15,7 @@ urlpatterns = [
         RedirectView.as_view(pattern_name="management:home", permanent=True),
     ),
     path("projects/progress/", views.ProgressListView.as_view(), name="progress-list"),
+    path("field-tracker/", views.OfflineTrackerView.as_view(), name="field-tracker"),
     # Project map superseded by the GIS dashboard.
     path(
         "projects/map/",
@@ -72,9 +73,13 @@ urlpatterns = [
     path("reports/export/projects.geojson", views_reports.ProjectsGeoJSONExport.as_view(), name="export-projects-geojson"),
     path("reports/export/risk-zones.geojson", views_reports.RiskZonesGeoJSONExport.as_view(), name="export-riskzones-geojson"),
     # Async export tasks
+    path("reports/exports/", views_reports.ExportListView.as_view(), name="export-list"),
+    path("reports/exports/recent/", views_reports.ExportTaskRecentView.as_view(), name="export-recent"),
     path("reports/export-task/create/", views_reports.ExportTaskCreateView.as_view(), name="export-create"),
     path("reports/export-task/<uuid:pk>/status/", views_reports.ExportTaskStatusView.as_view(), name="export-status"),
     path("reports/export-task/<uuid:pk>/download/", views_reports.ExportTaskDownloadView.as_view(), name="export-download"),
+    path("reports/export-task/<uuid:pk>/delete/", views_reports.ExportTaskDeleteView.as_view(), name="export-delete"),
+    path("reports/exports/bulk-delete/", views_reports.ExportBulkDeleteView.as_view(), name="export-bulk-delete"),
     # System settings
     path("settings/", views.SystemSettingsView.as_view(), name="settings"),
     # Audit trail

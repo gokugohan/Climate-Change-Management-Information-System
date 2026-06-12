@@ -5,6 +5,8 @@ from rest_framework.routers import DefaultRouter
 from .views import (
     BudgetViewSet,
     MunicipalityRiskSummaryView,
+    MyProjectsView,
+    OfflineSyncView,
     ProjectViewSet,
     RiskZoneViewSet,
 )
@@ -20,6 +22,8 @@ urlpatterns = [
         MunicipalityRiskSummaryView.as_view(),
         name="municipality-risk-summary",
     ),
+    path("my-projects/", MyProjectsView.as_view(), name="my-projects"),
+    path("sync/updates/", OfflineSyncView.as_view(), name="sync-updates"),
     path("", include(router.urls)),
     path("auth-token/", obtain_auth_token, name="auth-token"),
     path("auth/", include("rest_framework.urls")),  # session login for browsable API

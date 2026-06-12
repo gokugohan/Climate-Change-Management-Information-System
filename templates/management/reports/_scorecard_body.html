@@ -1,7 +1,9 @@
 {% load i18n humanize %}
-<table class="table">
+
+<div class="table-responsive bg-white rounded-4 shadow-sm border mb-4 mt-4">
+<table class="table-custom align-middle mb-0 w-100">
   <thead><tr>
-    <th>{% trans "Municipality" %}</th>
+    <th class="ps-4">{% trans "Municipality" %}</th>
     <th class="text-end">{% trans "Projects" %}</th>
     <th class="text-end">{% trans "Active" %}</th>
     <th class="text-end">{% trans "Allocated (USD)" %}</th>
@@ -9,21 +11,27 @@
     <th class="text-end">{% trans "Utilization" %}</th>
     <th class="text-end">{% trans "At risk" %}</th>
     <th class="text-end">{% trans "Avg progress" %}</th>
-    <th class="text-end">{% trans "Attention" %}</th>
+    <th class="text-end pe-4">{% trans "Attention" %}</th>
   </tr></thead>
   <tbody>
     {% for r in data.rows %}
       <tr>
-        <td>{{ r.municipality }}{% if r.special %} <span class="badge text-bg-warning">RAEOA</span>{% endif %}</td>
+        <td class="ps-4 fw-medium text-dark">
+          <i class="bi bi-geo-alt-fill text-muted opacity-50 me-2"></i>{{ r.municipality }}
+          {% if r.special %} <span class="badge text-bg-warning ms-1 px-2 py-1">RAEOA</span>{% endif %}
+        </td>
         <td class="text-end">{{ r.projects }}</td>
-        <td class="text-end">{{ r.active }}</td>
-        <td class="text-end">${{ r.allocated|floatformat:0|intcomma }}</td>
-        <td class="text-end">${{ r.spent|floatformat:0|intcomma }}</td>
-        <td class="text-end">{% if r.utilization is not None %}{{ r.utilization }}%{% else %}—{% endif %}</td>
-        <td class="text-end">{{ r.at_risk }}</td>
-        <td class="text-end">{{ r.avg_progress }}%</td>
-        <td class="text-end">{{ r.attention }}</td>
+        <td class="text-end fw-medium text-secondary">{{ r.active }}</td>
+        <td class="text-end fw-bold text-dark">${{ r.allocated|floatformat:0|intcomma }}</td>
+        <td class="text-end fw-bold text-success">${{ r.spent|floatformat:0|intcomma }}</td>
+        <td class="text-end fw-bold {% if r.utilization >= 75 %}text-primary{% elif r.utilization >= 50 %}text-warning{% else %}text-danger{% endif %}">
+          {% if r.utilization is not None %}{{ r.utilization }}%{% else %}<span class="text-muted fw-normal">—</span>{% endif %}
+        </td>
+        <td class="text-end {% if r.at_risk > 0 %}fw-bold text-danger{% endif %}">{{ r.at_risk }}</td>
+        <td class="text-end fw-medium text-secondary">{{ r.avg_progress }}%</td>
+        <td class="text-end pe-4 {% if r.attention > 0 %}fw-bold text-warning{% endif %}">{{ r.attention }}</td>
       </tr>
     {% endfor %}
   </tbody>
 </table>
+</div>

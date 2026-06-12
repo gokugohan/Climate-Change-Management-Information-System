@@ -425,3 +425,23 @@ h1, h2, h3, h4, h5, h6, .page-title, .stat-card-value {
   color: #ffffff !important;
 }
 
+/* Fix Bootstrap background opacity utilities when used with theme !important overrides */
+.bg-primary.bg-opacity-10 {
+  background-color: color-mix(in srgb, var(--accent-color), transparent 90%) !important;
+}
+.bg-success.bg-opacity-10 {
+  background-color: color-mix(in srgb, var(--success-color, #22c55e), transparent 90%) !important;
+}
+.bg-warning.bg-opacity-10 {
+  background-color: color-mix(in srgb, var(--warning-color, #eab308), transparent 90%) !important;
+}
+.bg-danger.bg-opacity-10 {
+  background-color: color-mix(in srgb, var(--danger-color, #ef4444), transparent 90%) !important;
+}
+.bg-info.bg-opacity-10 {
+  background-color: color-mix(in srgb, var(--info-color, #06b6d4), transparent 90%) !important;
+}
+.bg-secondary.bg-opacity-10 {
+  background-color: color-mix(in srgb, var(--secondary-color, #64748b), transparent 90%) !important;
+}
+

@@ -386,6 +386,11 @@ class FunderCreateView(AdminRequiredMixin, CreateView):
     success_url = reverse_lazy("management:funder-list")
     extra_context = {"title": "New funding organization"}
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["back_url"] = self.success_url
+        return ctx
+
 
 class FunderUpdateView(AdminRequiredMixin, UpdateView):
     model = FundingOrganization
@@ -393,6 +398,11 @@ class FunderUpdateView(AdminRequiredMixin, UpdateView):
     template_name = "management/simple_form.html"
     success_url = reverse_lazy("management:funder-list")
     extra_context = {"title": "Edit funding organization"}
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["back_url"] = self.success_url
+        return ctx
 
 
 class FunderDeleteView(AdminRequiredMixin, DeleteView):
@@ -414,6 +424,11 @@ class ProjectCreateView(WriteRequiredMixin, CreateView):
     def get_success_url(self):
         return reverse("management:project-detail", args=[self.object.pk])
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["back_url"] = reverse("management:project-list")
+        return ctx
+
 
 class ProjectUpdateView(WriteRequiredMixin, UpdateView):
     model = Project
@@ -426,6 +441,11 @@ class ProjectUpdateView(WriteRequiredMixin, UpdateView):
 
     def get_success_url(self):
         return reverse("management:project-detail", args=[self.object.pk])
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["back_url"] = reverse("management:project-detail", args=[self.object.pk])
+        return ctx
 
 
 class ProjectDeleteView(AdminRequiredMixin, DeleteView):
@@ -531,6 +551,7 @@ class _ProjectChildUpdateView(WriteRequiredMixin, UpdateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["title"] = self.form_title
+        ctx["back_url"] = self.get_success_url()
         return ctx
 
     def get_success_url(self):
@@ -716,6 +737,11 @@ class RiskZoneCreateView(AdminRequiredMixin, CreateView):
     success_url = reverse_lazy("management:riskzone-list")
     extra_context = {"title": "New risk zone"}
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["back_url"] = self.success_url
+        return ctx
+
 
 class RiskZoneUpdateView(AdminRequiredMixin, UpdateView):
     model = RiskZone
@@ -723,6 +749,11 @@ class RiskZoneUpdateView(AdminRequiredMixin, UpdateView):
     template_name = "management/geo_form.html"
     success_url = reverse_lazy("management:riskzone-list")
     extra_context = {"title": "Edit risk zone"}
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["back_url"] = self.success_url
+        return ctx
 
 
 class RiskZoneDeleteView(AdminRequiredMixin, DeleteView):
@@ -860,6 +891,11 @@ class AreaCreateView(AdminRequiredMixin, CreateView):
     success_url = reverse_lazy("management:area-list")
     extra_context = {"title": "New administrative area"}
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["back_url"] = self.success_url
+        return ctx
+
 
 class AreaUpdateView(AdminRequiredMixin, UpdateView):
     model = AdministrativeArea
@@ -867,6 +903,11 @@ class AreaUpdateView(AdminRequiredMixin, UpdateView):
     template_name = "management/geo_form.html"
     success_url = reverse_lazy("management:area-list")
     extra_context = {"title": "Edit administrative area"}
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["back_url"] = self.success_url
+        return ctx
 
 
 class AreaDeleteView(AdminRequiredMixin, DeleteView):
@@ -1048,6 +1089,11 @@ class UserCreateView(AdminRequiredMixin, CreateView):
     success_url = reverse_lazy("management:user-list")
     extra_context = {"title": "New user"}
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["back_url"] = self.success_url
+        return ctx
+
 
 class UserUpdateView(AdminRequiredMixin, UpdateView):
     model = User
@@ -1055,6 +1101,11 @@ class UserUpdateView(AdminRequiredMixin, UpdateView):
     template_name = "management/simple_form.html"
     success_url = reverse_lazy("management:user-list")
     extra_context = {"title": "Edit user"}
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["back_url"] = self.success_url
+        return ctx
 
 
 class UserDeleteView(AdminRequiredMixin, DeleteView):
@@ -1067,3 +1118,7 @@ class UserDeleteView(AdminRequiredMixin, DeleteView):
             messages.error(self.request, "You cannot delete your own account.")
             return redirect("management:user-list")
         return super().form_valid(form)
+
+
+class OfflineTrackerView(LoginRequiredMixin, TemplateView):
+    template_name = "management/offline_tracker.html"

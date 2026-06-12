@@ -50,6 +50,14 @@
     @bottom-center { content: none; }
   }
 
+  /* Landscape page for data tables */
+  @page landscape {
+    size: A4 landscape;
+  }
+  .landscape-section {
+    page: landscape;
+  }
+
   /* ---------- GLOBAL TYPOGRAPHY ---------- */
   body {
     font-family: "DejaVu Sans", "Noto Sans", Arial, sans-serif;
@@ -69,7 +77,6 @@
   /* ---------- COVER PAGE ---------- */
   .cover {
     page: cover;
-    page-break-after: always;
     width: 210mm;
     height: 297mm;
     position: relative;
@@ -381,14 +388,27 @@
   <div class="cover-subtitle">
     {% if report_type == "ANNUAL" and data.year %}
       {% trans "Fiscal Year" %} {{ data.year }}
-    {% elif report_type == "BUDGET" and data.year %}
-      {% trans "Fiscal Year" %} {{ data.year }}
     {% elif report_type == "BUDGET" %}
-      {% trans "All Fiscal Years" %}
+      {% if data.filters %}
+        {% trans "Filtered Report" %}
+      {% else %}
+        {% trans "All Fiscal Years" %}
+      {% endif %}
     {% else %}
       {% trans "Comprehensive Analysis" %}
     {% endif %}
   </div>
+
+  {% if report_type == "BUDGET" and data.filters %}
+  <div style="margin-bottom: 20px; font-size: 8.5pt; color: #475569; text-align: center; max-width: 80%;">
+    <strong>{% trans "Active Filters" %}:</strong>
+    {% for k, v in data.filters.items %}
+      {% if v %}
+        <span style="display: inline-block; margin: 0 4px; padding: 2px 6px; background: #e2e8f0; border-radius: 4px;">{{ k|title }}: {{ v }}</span>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
 
   <div class="cover-meta-box">
     {% trans "Generated on" %}: <strong>{{ generated_at|date:"l, j F Y" }}</strong>
@@ -402,12 +422,13 @@
   </div>
 
   <div class="cover-accent-bottom"></div>
+
+  <!-- Running header string (invisible — used by @top-center) -->
+  <div class="running-header">{{ system_settings.org_name }} — {{ title }}</div>
 </section>
 
-<!-- Running header string (invisible — used by @top-center) -->
-<div class="running-header">{{ system_settings.org_name }} — {{ title }}</div>
-
 <!-- ===== EXECUTIVE SUMMARY (conditional per report type) ===== -->
+<div class="landscape-section">
 {% if report_type == "BUDGET" %}
 <section class="exec-summary">
   <h2>{% trans "Executive Summary" %}</h2>
@@ -496,18 +517,26 @@
         <div class="kpi-label">{% trans "Hazard Types Assessed" %}</div>
       </td>
       <td>
-        {% with total_zones=0 %}
-        <div class="kpi-value">{% for h in data.hazards %}{% if forloop.last %}{{ h.zones }}{% endif %}{% endfor %}</div>
-        {% endwith %}
+        <div class="kpi-value">{{ data.total_zones }}</div>
         <div class="kpi-label">{% trans "Risk Zones Mapped" %}</div>
+      </td>
+      <td>
+        <div class="kpi-value pct-bad">{{ data.total_high_zones }}</div>
+        <div class="kpi-label">{% trans "High-Risk Zones" %}</div>
       </td>
       <td>
         <div class="kpi-value pct-bad">{{ data.high_risk_projects|length }}</div>
         <div class="kpi-label">{% trans "High-Risk Projects" %}</div>
       </td>
+    </tr>
+    <tr>
       <td>
-        <div class="kpi-value">—</div>
-        <div class="kpi-label">{% trans "See Details Below" %}</div>
+        <div class="kpi-value">{{ data.total_projects_exposed }}</div>
+        <div class="kpi-label">{% trans "Projects Exposed" %}</div>
+      </td>
+      <td colspan="3">
+        <div class="kpi-value">${{ data.total_budget_exposed|floatformat:0|intcomma }}</div>
+        <div class="kpi-label">{% trans "Total Budget Exposed (USD)" %}</div>
       </td>
     </tr>
   </table>
@@ -515,13 +544,14 @@
 {% endif %}
 
 <!-- ===== REPORT BODY ===== -->
-<h2>{% trans "Detailed Report" %}</h2>
-{% include body_template %}
+  <h2>{% trans "Detailed Report" %}</h2>
+  {% include body_template %}
 
-<!-- ===== FOOTER NOTE ===== -->
-<div class="report-footer-note">
-  {% trans "This report was generated automatically by the Climate Change Management Information System (CCMIS)." %}<br>
-  {{ system_settings.org_name }} — {{ system_settings.org_parent }} — {% trans "Democratic Republic of Timor-Leste" %}
+  <!-- ===== FOOTER NOTE ===== -->
+  <div class="report-footer-note">
+    {% trans "This report was generated automatically by the Climate Change Management Information System (CCMIS)." %}<br>
+    {{ system_settings.org_name }} — {{ system_settings.org_parent }} — {% trans "Democratic Republic of Timor-Leste" %}
+  </div>
 </div>
 
 </body>
