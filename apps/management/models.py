@@ -17,16 +17,54 @@ class SystemSettings(models.Model):
         ("green", _("Eco Green")),
     ]
 
-    # --- Visual Aesthetics ------------------------------------------------
-    theme_style = models.CharField(
-        _("UI theme style"),
-        max_length=20,
-        choices=THEME_CHOICES,
-        default="zinc",
-        help_text=_("Select the global color palette and aesthetic for the platform."),
+    ANNOUNCEMENT_CHOICES = [
+        ("info", _("Info (Blue)")),
+        ("warning", _("Warning (Yellow)")),
+        ("danger", _("Danger (Red)")),
+        ("success", _("Success (Green)")),
+    ]
+
+    # --- Branding ----------------------------------------------------------
+    app_name = models.CharField(
+        _("application name"),
+        max_length=100,
+        default="Timor-Leste CCMIS",
+        help_text=_("Full name shown in the browser title bar and sidebar."),
+    )
+    app_short_name = models.CharField(
+        _("short name"),
+        max_length=30,
+        default="CCMIS",
+        help_text=_("Short name shown in the collapsed header logo."),
+    )
+    app_emoji = models.CharField(
+        _("header emoji / icon"),
+        max_length=10,
+        default="🌏",
+        help_text=_("Single emoji shown before the short name in the header."),
+    )
+    # Logo and favicon stored as Base64 in the database so no persistent
+    # file storage is required on Railway or other ephemeral filesystems.
+    logo_data = models.TextField(
+        _("logo (Base64)"),
+        blank=True,
+        default="",
+        help_text=_("Upload a PNG/SVG logo. Stored as Base64 in the database."),
+    )
+    logo_mime = models.CharField(
+        _("logo MIME type"), max_length=20, blank=True, default="image/png"
+    )
+    favicon_data = models.TextField(
+        _("favicon (Base64)"),
+        blank=True,
+        default="",
+        help_text=_("Upload a PNG/ICO favicon. Stored as Base64 in the database."),
+    )
+    favicon_mime = models.CharField(
+        _("favicon MIME type"), max_length=20, blank=True, default="image/x-icon"
     )
 
-    # --- Office identity (used in PDF report headers, login page) ---------
+    # --- Office identity (used in PDF report headers, login page) ----------
     org_name = models.CharField(
         _("office name"),
         max_length=255,
@@ -38,6 +76,80 @@ class SystemSettings(models.Model):
         max_length=255,
         default="Secretariat of State for Environment",
         help_text=_("Second line of the official report header."),
+    )
+    country = models.CharField(
+        _("country"),
+        max_length=100,
+        default="Timor-Leste",
+        help_text=_("Country name used in report headers and footers."),
+    )
+    currency_symbol = models.CharField(
+        _("currency symbol"),
+        max_length=5,
+        default="$",
+        help_text=_("Currency symbol shown on budget figures (default: $)."),
+    )
+
+    # --- Contact / Support -------------------------------------------------
+    support_email = models.EmailField(
+        _("support email"),
+        blank=True,
+        default="",
+        help_text=_("Shown on the login page and error pages."),
+    )
+    support_phone = models.CharField(
+        _("support phone"),
+        max_length=30,
+        blank=True,
+        default="",
+        help_text=_("Optional contact phone number."),
+    )
+    website_url = models.URLField(
+        _("ministry / organisation website"),
+        blank=True,
+        default="",
+        help_text=_("External link shown in the sidebar footer."),
+    )
+
+    # --- Maintenance mode --------------------------------------------------
+    maintenance_mode = models.BooleanField(
+        _("maintenance mode"),
+        default=False,
+        help_text=_(
+            "When enabled, non-admin users see a full-page maintenance screen. "
+            "Admins can still access the system normally."
+        ),
+    )
+    maintenance_message = models.TextField(
+        _("maintenance message"),
+        blank=True,
+        default="The system is currently undergoing scheduled maintenance. Please check back shortly.",
+        help_text=_("Message shown on the maintenance page."),
+    )
+
+    # --- Announcement banner -----------------------------------------------
+    announcement_active = models.BooleanField(
+        _("announcement active"),
+        default=False,
+        help_text=_("Show the announcement banner to all users."),
+    )
+    announcement_type = models.CharField(
+        _("announcement type"),
+        max_length=10,
+        choices=ANNOUNCEMENT_CHOICES,
+        default="info",
+    )
+    announcement_text = models.TextField(
+        _("announcement text"),
+        blank=True,
+        default="",
+        help_text=_("Text shown in the announcement banner at the top of every page."),
+    )
+    announcement_expires = models.DateTimeField(
+        _("announcement expires"),
+        null=True,
+        blank=True,
+        help_text=_("Optional: banner auto-deactivates after this date/time."),
     )
 
     # --- Monitoring rules --------------------------------------------------
@@ -67,6 +179,15 @@ class SystemSettings(models.Model):
             "budget lines (e.g. 1 permits agreed pre-implementation or "
             "closure-period expenditures)."
         ),
+    )
+
+    # --- Visual Aesthetics (future use) ------------------------------------
+    theme_style = models.CharField(
+        _("UI theme style"),
+        max_length=20,
+        choices=THEME_CHOICES,
+        default="zinc",
+        help_text=_("Select the global color palette and aesthetic for the platform."),
     )
 
     history = HistoricalRecords()

@@ -159,16 +159,53 @@ class AdministrativeAreaForm(BootstrapModelForm):
 
 
 class SystemSettingsForm(BootstrapModelForm):
+    # File upload fields — converted to Base64 on save, not stored as files
+    logo_upload = forms.ImageField(
+        required=False,
+        label=_("logo image"),
+        help_text=_("Upload PNG/SVG. Leave blank to keep existing logo."),
+        widget=forms.FileInput(attrs={"class": "form-control", "accept": "image/*"}),
+    )
+    favicon_upload = forms.ImageField(
+        required=False,
+        label=_("favicon image"),
+        help_text=_("Upload PNG/ICO (32×32 recommended). Leave blank to keep existing."),
+        widget=forms.FileInput(attrs={"class": "form-control", "accept": "image/*,.ico"}),
+    )
+
     class Meta:
         from apps.management.models import SystemSettings
 
         model = SystemSettings
         fields = [
-            "theme_style",
-            "org_name", "org_parent",
+            "app_name", "app_short_name", "app_emoji",
+            "org_name", "org_parent", "country", "currency_symbol",
+            "support_email", "support_phone", "website_url",
+            "maintenance_mode", "maintenance_message",
+            "announcement_active", "announcement_type",
+            "announcement_text", "announcement_expires",
             "stalled_after_days", "behind_threshold",
             "fiscal_year_tolerance",
         ]
+        widgets = {
+            "maintenance_message": forms.Textarea(attrs={"rows": 3}),
+            "announcement_text": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def save(self, commit=True):
+        import base64
+        instance = super().save(commit=False)
+        logo = self.files.get("logo_upload")
+        if logo:
+            instance.logo_data = base64.b64encode(logo.read()).decode("utf-8")
+            instance.logo_mime = logo.content_type or "image/png"
+        favicon = self.files.get("favicon_upload")
+        if favicon:
+            instance.favicon_data = base64.b64encode(favicon.read()).decode("utf-8")
+            instance.favicon_mime = favicon.content_type or "image/x-icon"
+        if commit:
+            instance.save()
+        return instance
 
 
 class UserCreateForm(BootstrapModelForm):

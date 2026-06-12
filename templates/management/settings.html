@@ -1,31 +1,161 @@
 {% extends "management/base.html" %}
 {% load i18n %}
-{% block title %}{% trans "Settings" %} — CCMIS{% endblock %}
+{% block title %}{% trans "Settings" %} — {{ system_settings.app_name }}{% endblock %}
 {% block content %}
 
 {% include "management/_page_header.html" with page_title=_("Settings") %}
 
-<form method="post" style="max-width:760px;">
+<form method="post" enctype="multipart/form-data" style="max-width:820px;">
   {% csrf_token %}
   {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
 
+  {# ---- BRANDING ---- #}
+  <div class="card mb-4">
+    <div class="card-header"><h5 class="card-title mb-0"><i class="bi bi-palette2 me-2"></i>{% trans "Branding" %}</h5></div>
+    <div class="card-body">
+      <p class="text-muted small">{% trans "Controls the application name, logo, and favicon shown across the platform." %}</p>
+      <div class="row g-3">
+        {% for field in form %}{% if field.name == 'app_name' %}
+        <div class="col-md-6">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+          {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+        </div>{% endif %}{% endfor %}
+        {% for field in form %}{% if field.name == 'app_short_name' %}
+        <div class="col-md-4">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        </div>{% endif %}{% endfor %}
+        {% for field in form %}{% if field.name == 'app_emoji' %}
+        <div class="col-md-2">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        </div>{% endif %}{% endfor %}
+      </div>
+      <div class="row g-3 mt-1">
+        <div class="col-md-6">
+          <label class="form-label">{% trans "Logo" %}</label>
+          {% if system_settings.logo_data %}
+          <div class="mb-2"><img src="data:{{ system_settings.logo_mime }};base64,{{ system_settings.logo_data }}" alt="logo" style="height:40px;object-fit:contain;background:#f1f5f9;border-radius:6px;padding:4px;"></div>
+          {% endif %}
+          {{ form.logo_upload }}
+          <div class="form-text">{% trans "PNG or SVG recommended. Stored in the database — no file storage needed." %}</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">{% trans "Favicon" %}</label>
+          {% if system_settings.favicon_data %}
+          <div class="mb-2"><img src="data:{{ system_settings.favicon_mime }};base64,{{ system_settings.favicon_data }}" alt="favicon" style="height:32px;object-fit:contain;background:#f1f5f9;border-radius:4px;padding:2px;"></div>
+          {% endif %}
+          {{ form.favicon_upload }}
+          <div class="form-text">{% trans "32×32 PNG or ICO. Shown in the browser tab." %}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ---- OFFICE IDENTITY ---- #}
   <div class="card mb-4">
     <div class="card-header"><h5 class="card-title mb-0"><i class="bi bi-building me-2"></i>{% trans "Office identity" %}</h5></div>
     <div class="card-body">
       <p class="text-muted small">{% trans "Used on the login page and in the headers of official PDF reports." %}</p>
       {% for field in form %}
         {% if field.name == 'org_name' or field.name == 'org_parent' %}
-          <div class="mb-3">
-            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {{ field }}
-            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-            {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
-          </div>
+        <div class="mb-3">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+          {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+        </div>
         {% endif %}
       {% endfor %}
+      <div class="row g-3">
+        {% for field in form %}{% if field.name == 'country' %}
+        <div class="col-md-8">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        </div>{% endif %}{% endfor %}
+        {% for field in form %}{% if field.name == 'currency_symbol' %}
+        <div class="col-md-4">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        </div>{% endif %}{% endfor %}
+      </div>
     </div>
   </div>
 
+  {# ---- CONTACT / SUPPORT ---- #}
+  <div class="card mb-4">
+    <div class="card-header"><h5 class="card-title mb-0"><i class="bi bi-headset me-2"></i>{% trans "Contact & Support" %}</h5></div>
+    <div class="card-body">
+      <p class="text-muted small">{% trans "Shown on the login page, error pages, and the maintenance screen." %}</p>
+      <div class="row g-3">
+        {% for field in form %}{% if field.name == 'support_email' %}
+        <div class="col-md-6">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        </div>{% endif %}{% endfor %}
+        {% for field in form %}{% if field.name == 'support_phone' %}
+        <div class="col-md-6">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        </div>{% endif %}{% endfor %}
+        {% for field in form %}{% if field.name == 'website_url' %}
+        <div class="col-12">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        </div>{% endif %}{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  {# ---- ANNOUNCEMENT BANNER ---- #}
+  <div class="card mb-4">
+    <div class="card-header"><h5 class="card-title mb-0"><i class="bi bi-megaphone me-2"></i>{% trans "Announcement Banner" %}</h5></div>
+    <div class="card-body">
+      <p class="text-muted small">{% trans "Displays a dismissible banner at the top of every page for all users." %}</p>
+      <div class="row g-3 mb-3">
+        {% for field in form %}{% if field.name == 'announcement_active' %}
+        <div class="col-md-4 d-flex align-items-center gap-2 pt-4">
+          {{ field }}<label class="form-check-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+        </div>{% endif %}{% endfor %}
+        {% for field in form %}{% if field.name == 'announcement_type' %}
+        <div class="col-md-4">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        </div>{% endif %}{% endfor %}
+        {% for field in form %}{% if field.name == 'announcement_expires' %}
+        <div class="col-md-4">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        </div>{% endif %}{% endfor %}
+      </div>
+      {% for field in form %}{% if field.name == 'announcement_text' %}
+      <div>
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+      </div>{% endif %}{% endfor %}
+    </div>
+  </div>
+
+  {# ---- MAINTENANCE MODE ---- #}
+  <div class="card mb-4 border border-warning-subtle">
+    <div class="card-header"><h5 class="card-title mb-0"><i class="bi bi-cone-striped me-2 text-warning"></i>{% trans "Maintenance Mode" %}</h5></div>
+    <div class="card-body">
+      <p class="text-muted small">{% trans "When enabled, non-admin users will see a full-page maintenance screen. Admins can still log in and access the system normally." %}</p>
+      {% for field in form %}{% if field.name == 'maintenance_mode' %}
+      <div class="d-flex align-items-center gap-2 mb-3">
+        {{ field }}<label class="form-check-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      </div>{% endif %}{% endfor %}
+      {% for field in form %}{% if field.name == 'maintenance_message' %}
+      <div>
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+      </div>{% endif %}{% endfor %}
+    </div>
+  </div>
+
+  {# ---- MONITORING RULES ---- #}
   <div class="card mb-4">
     <div class="card-header"><h5 class="card-title mb-0"><i class="bi bi-graph-up-arrow me-2"></i>{% trans "Monitoring rules" %}</h5></div>
     <div class="card-body">
@@ -33,29 +163,30 @@
       <div class="row">
         {% for field in form %}
           {% if field.name == 'stalled_after_days' or field.name == 'behind_threshold' %}
-            <div class="col-md-6 mb-3">
-              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-              {{ field }}
-              {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-              {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
-            </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+            {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+          </div>
           {% endif %}
         {% endfor %}
       </div>
     </div>
   </div>
 
+  {# ---- BUDGET RULES ---- #}
   <div class="card mb-4">
     <div class="card-header"><h5 class="card-title mb-0"><i class="bi bi-bank me-2"></i>{% trans "Budget rules" %}</h5></div>
     <div class="card-body">
       {% for field in form %}
         {% if field.name == 'fiscal_year_tolerance' %}
-          <div class="mb-1" style="max-width:340px;">
-            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {{ field }}
-            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-            {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
-          </div>
+        <div class="mb-1" style="max-width:340px;">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+          {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+        </div>
         {% endif %}
       {% endfor %}
     </div>

@@ -4,7 +4,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Timor-Leste CCMIS{% endblock %}</title>
+  <title>{% block title %}{{ system_settings.app_name }}{% endblock %}</title>
+  <!-- Dynamic favicon from DB -->
+  {% if system_settings.favicon_data %}
+  <link rel="icon" type="{{ system_settings.favicon_mime }}" href="data:{{ system_settings.favicon_mime }};base64,{{ system_settings.favicon_data }}">
+  {% endif %}
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,9 +28,15 @@
 <!-- ======= Header ======= -->
 <header class="header">
   <div class="header-left">
-    <a href="{% url 'management:home' %}" class="header-logo">
-      <span>🌏 CCMIS</span>
-    </a>
+      {% if system_settings.logo_data %}
+        <a href="{% url 'management:home' %}" class="header-logo">
+          <img src="data:{{ system_settings.logo_mime }};base64,{{ system_settings.logo_data }}" alt="{{ system_settings.app_short_name }}" style="height:32px;width:auto;object-fit:contain;">
+        </a>
+      {% else %}
+        <a href="{% url 'management:home' %}" class="header-logo">
+          <span>{{ system_settings.app_emoji }} {{ system_settings.app_short_name }}</span>
+        </a>
+      {% endif %}
     <button class="sidebar-toggle" title="{% trans 'Toggle Sidebar' %}"><i class="bi bi-list"></i></button>
   </div>
 
@@ -56,7 +66,11 @@
 <aside class="sidebar">
   <div class="sidebar-header">
     <a href="{% url 'management:home' %}" class="sidebar-logo">
-      <span>Timor-Leste CCMIS</span>
+      {% if system_settings.logo_data %}
+        <img src="data:{{ system_settings.logo_mime }};base64,{{ system_settings.logo_data }}" alt="{{ system_settings.app_name }}" style="height:28px;width:auto;object-fit:contain;max-width:160px;">
+      {% else %}
+        <span>{{ system_settings.app_name }}</span>
+      {% endif %}
     </a>
     <button class="sidebar-close"><i class="bi bi-x-lg"></i></button>
   </div>
@@ -159,6 +173,13 @@
         <div class="sidebar-footer-role">{{ user.get_role_display }}</div>
       </div>
     </div>
+    {% if system_settings.website_url %}
+    <div class="px-3 pb-2">
+      <a href="{{ system_settings.website_url }}" target="_blank" rel="noopener" class="text-muted small d-flex align-items-center gap-1" style="text-decoration:none;font-size:0.72rem;opacity:0.6;">
+        <i class="bi bi-globe2"></i> {{ system_settings.website_url|truncatechars:35 }}
+      </a>
+    </div>
+    {% endif %}
   </div>
 </aside>
 <div class="sidebar-overlay"></div>
@@ -173,6 +194,19 @@
           <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
       {% endfor %}
+    {% endif %}
+    {% if system_settings.announcement_active and system_settings.announcement_text %}
+    <div class="alert alert-{{ system_settings.announcement_type }} alert-dismissible fade show d-flex align-items-start gap-2" role="alert" id="siteAnnouncement">
+      <i class="bi bi-megaphone-fill flex-shrink-0 mt-1"></i>
+      <div>{{ system_settings.announcement_text }}</div>
+      <button type="button" class="btn-close ms-auto flex-shrink-0" data-bs-dismiss="alert" onclick="sessionStorage.setItem('announcementDismissed','1')"></button>
+    </div>
+    <script>
+      if (sessionStorage.getItem('announcementDismissed') === '1') {
+        var el = document.getElementById('siteAnnouncement');
+        if (el) el.style.display = 'none';
+      }
+    </script>
     {% endif %}
 
     {% block content %}{% endblock %}
