@@ -5,9 +5,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ system_settings.app_name }}{% endblock %}</title>
-  <!-- Dynamic favicon from DB -->
+  <!-- Dynamic favicon from DB or fallback -->
   {% if system_settings.favicon_data %}
   <link rel="icon" type="{{ system_settings.favicon_mime }}" href="data:{{ system_settings.favicon_mime }};base64,{{ system_settings.favicon_data }}">
+  {% else %}
+  <link rel="icon" type="image/png" href="{% static 'img/logo.png' %}">
   {% endif %}
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,12 +31,14 @@
 <header class="header">
   <div class="header-left">
       {% if system_settings.logo_data %}
-        <a href="{% url 'management:home' %}" class="header-logo">
+        <a href="{% url 'management:home' %}" class="header-logo gap-2">
           <img src="data:{{ system_settings.logo_mime }};base64,{{ system_settings.logo_data }}" alt="{{ system_settings.app_short_name }}" style="height:32px;width:auto;object-fit:contain;">
+          <span class="d-none d-sm-inline fw-semibold text-dark">{{ system_settings.app_short_name }}</span>
         </a>
       {% else %}
-        <a href="{% url 'management:home' %}" class="header-logo">
-          <span>{{ system_settings.app_emoji }} {{ system_settings.app_short_name }}</span>
+        <a href="{% url 'management:home' %}" class="header-logo gap-2">
+          <img src="{% static 'img/logo.png' %}" alt="{{ system_settings.app_short_name }}" style="height:32px;width:auto;object-fit:contain;">
+          <span class="d-none d-sm-inline fw-semibold text-dark">{{ system_settings.app_short_name }}</span>
         </a>
       {% endif %}
     <button class="sidebar-toggle" title="{% trans 'Toggle Sidebar' %}"><i class="bi bi-list"></i></button>
@@ -65,12 +69,13 @@
 <!-- ======= Sidebar ======= -->
 <aside class="sidebar">
   <div class="sidebar-header">
-    <a href="{% url 'management:home' %}" class="sidebar-logo">
+    <a href="{% url 'management:home' %}" class="sidebar-logo gap-2 text-decoration-none">
       {% if system_settings.logo_data %}
         <img src="data:{{ system_settings.logo_mime }};base64,{{ system_settings.logo_data }}" alt="{{ system_settings.app_name }}" style="height:28px;width:auto;object-fit:contain;max-width:160px;">
       {% else %}
-        <span>{{ system_settings.app_name }}</span>
+        <img src="{% static 'img/logo.png' %}" alt="{{ system_settings.app_name }}" style="height:28px;width:auto;object-fit:contain;">
       {% endif %}
+      <span class="fw-semibold text-truncate">{{ system_settings.app_name }}</span>
     </a>
     <button class="sidebar-close"><i class="bi bi-x-lg"></i></button>
   </div>
