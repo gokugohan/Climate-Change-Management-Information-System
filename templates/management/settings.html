@@ -5,7 +5,7 @@
 
 {% include "management/_page_header.html" with page_title=_("Settings") %}
 
-<form method="post" enctype="multipart/form-data" style="max-width:820px;">
+<form method="post" enctype="multipart/form-data">
   {% csrf_token %}
   {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
 
