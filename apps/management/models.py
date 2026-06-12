@@ -10,6 +10,22 @@ class SystemSettings(models.Model):
 
     CACHE_KEY = "ccmis-system-settings"
 
+    THEME_CHOICES = [
+        ("zinc", _("Zinc (Minimalist Dark Gray)")),
+        ("slate", _("Slate (Cool Blue-Gray)")),
+        ("blue", _("Ocean Blue")),
+        ("green", _("Eco Green")),
+    ]
+
+    # --- Visual Aesthetics ------------------------------------------------
+    theme_style = models.CharField(
+        _("UI theme style"),
+        max_length=20,
+        choices=THEME_CHOICES,
+        default="zinc",
+        help_text=_("Select the global color palette and aesthetic for the platform."),
+    )
+
     # --- Office identity (used in PDF report headers, login page) ---------
     org_name = models.CharField(
         _("office name"),

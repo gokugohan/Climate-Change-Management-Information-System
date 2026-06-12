@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import include, path
-from django.views.generic import RedirectView, TemplateView
+from django.views.generic import RedirectView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -15,7 +15,6 @@ urlpatterns = [
         RedirectView.as_view(pattern_name="dashboard:national-map", permanent=True),
     ),
     path("manage/", include("apps.management.urls")),
-    path("sw.js", TemplateView.as_view(template_name="sw.js", content_type="application/javascript")),
     path("", RedirectView.as_view(pattern_name="management:home", permanent=False)),
 ]
 

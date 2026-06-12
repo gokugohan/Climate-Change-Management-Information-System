@@ -15,7 +15,6 @@ urlpatterns = [
         RedirectView.as_view(pattern_name="management:home", permanent=True),
     ),
     path("projects/progress/", views.ProgressListView.as_view(), name="progress-list"),
-    path("field-tracker/", views.OfflineTrackerView.as_view(), name="field-tracker"),
     # Project map superseded by the GIS dashboard.
     path(
         "projects/map/",

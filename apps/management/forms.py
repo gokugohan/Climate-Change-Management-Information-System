@@ -164,6 +164,7 @@ class SystemSettingsForm(BootstrapModelForm):
 
         model = SystemSettings
         fields = [
+            "theme_style",
             "org_name", "org_parent",
             "stalled_after_days", "behind_threshold",
             "fiscal_year_tolerance",

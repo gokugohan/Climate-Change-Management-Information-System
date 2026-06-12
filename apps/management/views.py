@@ -1119,6 +1119,3 @@ class UserDeleteView(AdminRequiredMixin, DeleteView):
             return redirect("management:user-list")
         return super().form_valid(form)
 
-
-class OfflineTrackerView(LoginRequiredMixin, TemplateView):
-    template_name = "management/offline_tracker.html"
