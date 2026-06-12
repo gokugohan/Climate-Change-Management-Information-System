@@ -458,3 +458,14 @@ body.sidebar-collapsed .nav-heading {
   display: none !important;
 }
 
+/* ==========================================================================
+   Default Logo Visibility Fix
+   (The default logo.png is white, so we must invert it in light mode to be visible)
+   ========================================================================== */
+html:not([data-theme="dark"]) img.default-logo {
+  filter: brightness(0) !important; /* Forces it to be black/dark */
+}
+html[data-theme="dark"] img.default-logo {
+  filter: brightness(0) invert(1) !important; /* Forces it to be white */
+}
+

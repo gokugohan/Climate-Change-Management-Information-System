@@ -38,7 +38,7 @@
           {% if system_settings.logo_data %}
           <div class="mb-2"><img src="data:{{ system_settings.logo_mime }};base64,{{ system_settings.logo_data }}" alt="logo" style="height:40px;object-fit:contain;background:#f1f5f9;border-radius:6px;padding:4px;"></div>
           {% else %}
-          <div class="mb-2"><img src="{% static 'img/logo.png' %}" alt="default logo" style="height:40px;object-fit:contain;background:#f1f5f9;border-radius:6px;padding:4px;"></div>
+          <div class="mb-2"><img src="{% static 'img/logo.png' %}" alt="default logo" class="default-logo" style="height:40px;object-fit:contain;background:#f1f5f9;border-radius:6px;padding:4px;"></div>
           {% endif %}
           {{ form.logo_upload }}
           <div class="form-text">{% trans "PNG or SVG recommended. Stored in the database — no file storage needed." %}</div>
@@ -48,7 +48,7 @@
           {% if system_settings.favicon_data %}
           <div class="mb-2"><img src="data:{{ system_settings.favicon_mime }};base64,{{ system_settings.favicon_data }}" alt="favicon" style="height:32px;object-fit:contain;background:#f1f5f9;border-radius:4px;padding:2px;"></div>
           {% else %}
-          <div class="mb-2"><img src="{% static 'img/logo.png' %}" alt="default favicon" style="height:32px;object-fit:contain;background:#f1f5f9;border-radius:4px;padding:2px;"></div>
+          <div class="mb-2"><img src="{% static 'img/logo.png' %}" alt="default favicon" class="default-logo" style="height:32px;object-fit:contain;background:#f1f5f9;border-radius:4px;padding:2px;"></div>
           {% endif %}
           {{ form.favicon_upload }}
           <div class="form-text">{% trans "32×32 PNG or ICO. Shown in the browser tab." %}</div>
