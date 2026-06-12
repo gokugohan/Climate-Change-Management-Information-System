@@ -99,8 +99,9 @@
         </div>
 
         <div class="mb-4">
-          <h2 class="fw-bold text-dark mb-2" style="font-family: 'Outfit', sans-serif;">{% trans "Welcome back" %}</h2>
-          <p class="text-muted small">{% trans "Sign in to your account to continue" %}</p>
+          <h2 class="fw-bold text-dark mb-1" style="font-family: 'Outfit', sans-serif;">{% trans "Welcome back" %}</h2>
+          <p class="text-muted small mb-1">{% trans "Sign in to your account to continue" %}</p>
+          <p class="text-muted-50 small mb-0">{{ system_settings.org_parent }}</p>
         </div>
 
         {% if form.errors %}
@@ -115,9 +116,22 @@
             <label class="form-label text-muted small fw-bold text-uppercase tracking-wider" for="id_username">{% trans "Username" %}</label>
             <input class="form-control" type="text" name="username" id="id_username" placeholder="e.g. officer_ndcc" autofocus required>
           </div>
-          <div class="mb-4">
+          <div class="mb-3">
             <label class="form-label text-muted small fw-bold text-uppercase tracking-wider" for="id_password">{% trans "Password" %}</label>
-            <input class="form-control" type="password" name="password" id="id_password" placeholder="••••••••" required>
+            <div class="input-group">
+              <input class="form-control" type="password" name="password" id="id_password" placeholder="••••••••" required style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
+              <button class="btn btn-outline-secondary" type="button" id="togglePassword" style="border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0;">
+                <i class="bi bi-eye" id="toggleIcon"></i>
+              </button>
+            </div>
+          </div>
+          <div class="mb-4 d-flex align-items-center justify-content-between">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="remember_me" id="rememberMe">
+              <label class="form-check-label text-muted small" for="rememberMe">
+                {% trans "Remember me" %}
+              </label>
+            </div>
           </div>
           <input type="hidden" name="next" value="{{ next|default:'/manage/' }}">
           <button class="btn btn-auth-submit w-100 d-flex align-items-center justify-content-center gap-2 mb-4" type="submit">
@@ -172,6 +186,19 @@
     
     // Trigger submit
     form.submit();
+  }
+
+  // Password Visibility Toggle
+  const toggleBtn = document.getElementById('togglePassword');
+  const passwordField = document.getElementById('id_password');
+  const toggleIcon = document.getElementById('toggleIcon');
+  if (toggleBtn && passwordField) {
+    toggleBtn.addEventListener('click', function() {
+      const type = passwordField.getAttribute('type') === 'password' ? 'text' : 'password';
+      passwordField.setAttribute('type', type);
+      toggleIcon.classList.toggle('bi-eye');
+      toggleIcon.classList.toggle('bi-eye-slash');
+    });
   }
 </script>
 </body>

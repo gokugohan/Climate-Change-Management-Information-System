@@ -606,4 +606,66 @@ html[data-theme="dark"] .header-logo img {
   color: #f8fafc;
 }
 
+/* ==========================================================================
+   Auth Page Enhancements
+   ========================================================================== */
+.auth-form-container::before {
+  content: "";
+  position: absolute;
+  width: 450px;
+  height: 450px;
+  background: radial-gradient(circle, rgba(10, 92, 54, 0.05) 0%, transparent 70%);
+  top: -100px;
+  right: -100px;
+  pointer-events: none;
+  z-index: 1;
+}
+[data-theme="dark"] .auth-form-container::before {
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.04) 0%, transparent 70%);
+}
+.text-muted-50 {
+  color: rgba(74, 85, 104, 0.65);
+}
+[data-theme="dark"] .text-muted-50 {
+  color: rgba(148, 163, 184, 0.7);
+}
+#togglePassword {
+  background-color: #edf2f7;
+  border: 1px solid transparent;
+  color: #4a5568;
+  transition: all 0.2s ease;
+}
+#togglePassword:hover {
+  background-color: #e2e8f0;
+}
+[data-theme="dark"] #togglePassword {
+  background-color: #1e293b;
+  color: #cbd5e1;
+}
+[data-theme="dark"] #togglePassword:hover {
+  background-color: #334155;
+}
+[data-theme="dark"] .form-check-input {
+  background-color: #1e293b;
+  border-color: #334155;
+}
+[data-theme="dark"] .form-check-input:checked {
+  background-color: #10b981;
+  border-color: #10b981;
+}
+
+/* Dynamic Input Validation styling */
+.auth-form-card .form-control:not(:placeholder-shown):valid {
+  border-color: rgba(25, 135, 84, 0.5);
+}
+.auth-form-card .form-control:not(:placeholder-shown):focus:valid {
+  box-shadow: 0 0 0 4px rgba(25, 135, 84, 0.15);
+}
+.auth-form-card .form-control:not(:placeholder-shown):invalid {
+  border-color: rgba(220, 53, 69, 0.5);
+}
+.auth-form-card .form-control:not(:placeholder-shown):focus:invalid {
+  box-shadow: 0 0 0 4px rgba(220, 53, 69, 0.15);
+}
+
 
