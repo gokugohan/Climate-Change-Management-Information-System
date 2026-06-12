@@ -37,7 +37,7 @@
         </a>
       {% else %}
         <a href="{% url 'management:home' %}" class="header-logo gap-2">
-          <img src="{% static 'img/logo.png' %}" alt="{{ system_settings.app_short_name }}" class="default-logo" style="height:32px;width:auto;object-fit:contain;">
+          <img src="{% static 'img/logo.png' %}" alt="{{ system_settings.app_short_name }}" style="height:32px;width:auto;object-fit:contain;">
           <span class="d-none d-sm-inline fw-semibold text-dark">{{ system_settings.app_short_name }}</span>
         </a>
       {% endif %}
@@ -73,7 +73,7 @@
       {% if system_settings.logo_data %}
         <img src="data:{{ system_settings.logo_mime }};base64,{{ system_settings.logo_data }}" alt="{{ system_settings.app_name }}" style="height:28px;width:auto;object-fit:contain;max-width:160px;">
       {% else %}
-        <img src="{% static 'img/logo.png' %}" alt="{{ system_settings.app_name }}" class="default-logo" style="height:28px;width:auto;object-fit:contain;">
+        <img src="{% static 'img/logo.png' %}" alt="{{ system_settings.app_name }}" style="height:28px;width:auto;object-fit:contain;">
       {% endif %}
       <span class="fw-semibold text-truncate">{{ system_settings.app_name }}</span>
     </a>

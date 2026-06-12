@@ -459,6 +459,19 @@ body.sidebar-collapsed .nav-heading {
 }
 
 /* ==========================================================================
+   Monochrome Logo Filter
+   (Forces the logo in the header and sidebar to match the theme text color)
+   ========================================================================== */
+html:not([data-theme="dark"]) .sidebar-logo img,
+html:not([data-theme="dark"]) .header-logo img {
+  filter: brightness(0) !important; /* Forces it to be black/dark */
+}
+html[data-theme="dark"] .sidebar-logo img,
+html[data-theme="dark"] .header-logo img {
+  filter: brightness(0) invert(1) !important; /* Forces it to be white */
+}
+
+/* ==========================================================================
    Sidebar Collapsed Tooltip Fix
    ========================================================================== */
 .sidebar .nav-item>.nav-link[data-sidebar-tooltip]::after {
