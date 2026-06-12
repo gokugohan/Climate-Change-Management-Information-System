@@ -25,6 +25,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
+# Collect static files during build phase (baked into the image)
+RUN python manage.py collectstatic --noinput
+
 EXPOSE 8000
 
-CMD ["gunicorn", "ccmis.wsgi:application", "--bind", "0.0.0.0:8000"]
+# Run migrations at container startup before starting gunicorn
+CMD python manage.py migrate --noinput && gunicorn ccmis.wsgi:application --bind 0.0.0.0:${PORT:-8000}
+
