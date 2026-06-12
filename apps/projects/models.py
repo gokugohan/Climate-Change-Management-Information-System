@@ -125,22 +125,25 @@ class Project(models.Model):
     def tracking_status(self) -> str:
         """Monitoring flag: COMPLETED / NO_DATA / STALLED / BEHIND / ON_TRACK.
 
-        BEHIND = reported progress lags >15 points behind elapsed time;
-        STALLED = no progress report in the last 90 days for an active project.
+        Thresholds (stalled days, behind points) are operator-tunable via
+        /manage/settings/ (SystemSettings singleton, cached).
         """
         from django.utils import timezone
+
+        from apps.management.models import SystemSettings
 
         if self.status == ProjectStatus.COMPLETED:
             return "COMPLETED"
         latest = self.latest_update
         if latest is None:
             return "NO_DATA"
+        cfg = SystemSettings.load()
         if self.status == ProjectStatus.ACTIVE:
             age = (timezone.localdate() - latest.update_date).days
-            if age > self.STALLED_AFTER_DAYS:
+            if age > cfg.stalled_after_days:
                 return "STALLED"
         elapsed = self.time_elapsed_percent
-        if elapsed is not None and latest.progress_percent + 15 < elapsed:
+        if elapsed is not None and latest.progress_percent + cfg.behind_threshold < elapsed:
             return "BEHIND"
         return "ON_TRACK"
 
@@ -156,6 +159,8 @@ class Project(models.Model):
     @property
     def tracking_explanation(self) -> str:
         """Plain-language reason for the current tracking flag."""
+        from apps.management.models import SystemSettings
+
         status = self.tracking_status
         if status == "COMPLETED":
             return _("Implementation is finished; monitoring is closed.")
@@ -164,18 +169,23 @@ class Project(models.Model):
                 "No progress report has been submitted yet — the delivery "
                 "status is unknown until the first report arrives."
             )
+        cfg = SystemSettings.load()
         if status == "STALLED":
             return _(
                 "No progress report for %(days)s days (the limit is %(limit)s). "
                 "The office is blind on this project — request a current "
                 "report from the implementing team."
-            ) % {"days": self.days_since_report, "limit": self.STALLED_AFTER_DAYS}
+            ) % {"days": self.days_since_report, "limit": cfg.stalled_after_days}
         if status == "BEHIND":
             return _(
                 "Reported progress (%(progress)s%%) lags the implementation "
-                "timeline (%(elapsed)s%% elapsed) by more than 15 points — "
-                "delivery is slower than planned."
-            ) % {"progress": self.current_progress, "elapsed": self.time_elapsed_percent}
+                "timeline (%(elapsed)s%% elapsed) by more than %(points)s "
+                "points — delivery is slower than planned."
+            ) % {
+                "progress": self.current_progress,
+                "elapsed": self.time_elapsed_percent,
+                "points": cfg.behind_threshold,
+            }
         return _("Reporting is current and progress matches the timeline.")
 
 
@@ -259,21 +269,26 @@ class Budget(models.Model):
 
     def clean(self):
         # GCF eligible-expenditure rule: budget years must fall within the
-        # project's implementation period (TL fiscal year = calendar year).
+        # project's implementation period (TL fiscal year = calendar year),
+        # extendable by the operator-set tolerance (SystemSettings).
         if self.project_id and self.fiscal_year:
+            from apps.management.models import SystemSettings
+
             project = self.project
-            if project.start_date and project.end_date and not (
-                project.start_date.year <= self.fiscal_year <= project.end_date.year
-            ):
-                raise ValidationError(
-                    {
-                        "fiscal_year": _(
-                            "Fiscal year must fall within the implementation period "
-                            "(%(lo)s–%(hi)s)."
-                        )
-                        % {"lo": project.start_date.year, "hi": project.end_date.year}
-                    }
-                )
+            if project.start_date and project.end_date:
+                tol = SystemSettings.load().fiscal_year_tolerance
+                lo = project.start_date.year - tol
+                hi = project.end_date.year + tol
+                if not (lo <= self.fiscal_year <= hi):
+                    raise ValidationError(
+                        {
+                            "fiscal_year": _(
+                                "Fiscal year must fall within the implementation period "
+                                "(%(lo)s–%(hi)s)."
+                            )
+                            % {"lo": lo, "hi": hi}
+                        }
+                    )
         if self.spent_amount and self.allocated_amount is not None and (
             self.spent_amount > self.allocated_amount
         ):

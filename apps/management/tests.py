@@ -74,7 +74,8 @@ class RBACMatrixTests(BaseViewTest):
             self.assertEqual(self.client.get(url).status_code, expected, role)
 
     def test_admin_only_pages(self):
-        for url in ["/manage/users/", "/manage/risk-zones/new/", "/manage/funders/new/"]:
+        for url in ["/manage/users/", "/manage/risk-zones/new/", "/manage/funders/new/",
+                    "/manage/settings/"]:
             self.login("ADMIN")
             self.assertEqual(self.client.get(url).status_code, 200, url)
             for role in ("OFFICER", "VIEWER", "AUDITOR"):

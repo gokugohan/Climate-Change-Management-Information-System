@@ -84,19 +84,29 @@ class BudgetForm(BootstrapModelForm):
         model = Budget
         fields = ["fiscal_year", "allocated_amount", "spent_amount", "funding_source", "organization"]
 
+    def _window(self):
+        from apps.management.models import SystemSettings
+
+        tol = SystemSettings.load().fiscal_year_tolerance
+        return (
+            self.project.start_date.year - tol,
+            self.project.end_date.year + tol,
+        )
+
     def __init__(self, *args, project=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.project = project or getattr(kwargs.get("instance"), "project", None)
         if self.project and self.project.start_date and self.project.end_date:
+            lo, hi = self._window()
             self.fields["fiscal_year"].help_text = _(
                 "Must fall within the implementation period: %(start)s – %(end)s "
                 "(GCF eligible-expenditure rule)."
-            ) % {"start": self.project.start_date.year, "end": self.project.end_date.year}
+            ) % {"start": lo, "end": hi}
 
     def clean_fiscal_year(self):
         fy = self.cleaned_data["fiscal_year"]
         if self.project and self.project.start_date and self.project.end_date:
-            lo, hi = self.project.start_date.year, self.project.end_date.year
+            lo, hi = self._window()
             if not (lo <= fy <= hi):
                 raise forms.ValidationError(
                     _("FY%(fy)s is outside the implementation period (%(lo)s–%(hi)s). "
@@ -146,6 +156,18 @@ class AdministrativeAreaForm(BootstrapModelForm):
         model = AdministrativeArea
         fields = ["name", "level", "parent", "is_special_region", "geometry"]
         widgets = {"geometry": LeafletWidget()}
+
+
+class SystemSettingsForm(BootstrapModelForm):
+    class Meta:
+        from apps.management.models import SystemSettings
+
+        model = SystemSettings
+        fields = [
+            "org_name", "org_parent",
+            "stalled_after_days", "behind_threshold",
+            "fiscal_year_tolerance",
+        ]
 
 
 class UserCreateForm(BootstrapModelForm):

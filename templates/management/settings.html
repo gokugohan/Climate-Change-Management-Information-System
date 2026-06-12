@@ -1,0 +1,69 @@
+{% extends "management/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Settings" %} — CCMIS{% endblock %}
+{% block content %}
+
+{% include "management/_page_header.html" with page_title=_("Settings") %}
+
+<form method="post" style="max-width:760px;">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+  <div class="card mb-4">
+    <div class="card-header"><h5 class="card-title mb-0"><i class="bi bi-building me-2"></i>{% trans "Office identity" %}</h5></div>
+    <div class="card-body">
+      <p class="text-muted small">{% trans "Used on the login page and in the headers of official PDF reports." %}</p>
+      {% for field in form %}
+        {% if field.name == 'org_name' or field.name == 'org_parent' %}
+          <div class="mb-3">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+            {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header"><h5 class="card-title mb-0"><i class="bi bi-graph-up-arrow me-2"></i>{% trans "Monitoring rules" %}</h5></div>
+    <div class="card-body">
+      <p class="text-muted small">{% trans "These thresholds drive the On track / Behind / Stalled tracking flags across the whole system." %}</p>
+      <div class="row">
+        {% for field in form %}
+          {% if field.name == 'stalled_after_days' or field.name == 'behind_threshold' %}
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+              {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header"><h5 class="card-title mb-0"><i class="bi bi-bank me-2"></i>{% trans "Budget rules" %}</h5></div>
+    <div class="card-body">
+      {% for field in form %}
+        {% if field.name == 'fiscal_year_tolerance' %}
+          <div class="mb-1" style="max-width:340px;">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+            {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="d-flex align-items-center gap-3">
+    <button class="btn btn-primary rounded-3 px-4" type="submit">{% trans "Save settings" %}</button>
+    <small class="text-muted"><i class="bi bi-clipboard-data me-1"></i>{% trans "Every change is recorded in the audit trail." %}</small>
+  </div>
+</form>
+{% endblock %}

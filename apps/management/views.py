@@ -860,6 +860,32 @@ class AreaDeleteView(AdminRequiredMixin, DeleteView):
 
 
 # --------------------------------------------------------------------------- #
+# System settings (ADMIN only)
+# --------------------------------------------------------------------------- #
+class SystemSettingsView(AdminRequiredMixin, UpdateView):
+    """Edit the operator-tunable system parameters (singleton)."""
+
+    template_name = "management/settings.html"
+
+    def get_form_class(self):
+        from .forms import SystemSettingsForm
+
+        return SystemSettingsForm
+
+    def get_object(self, queryset=None):
+        from .models import SystemSettings
+
+        return SystemSettings.load()
+
+    def form_valid(self, form):
+        messages.success(self.request, "Settings saved. Changes are recorded in the audit trail.")
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse("management:settings")
+
+
+# --------------------------------------------------------------------------- #
 # Audit trail (ADMIN + AUDITOR)
 # --------------------------------------------------------------------------- #
 class AuditorAccessMixin(RoleRequiredMixin):
@@ -880,8 +906,10 @@ class AuditTrailView(AuditorAccessMixin, TemplateView):
         from apps.accounts.models import User as UserModel
         from apps.geo.models import AdministrativeArea as Area
         from apps.geo.models import RiskZone as Zone
+        from apps.management.models import SystemSettings
 
         return {
+            "settings": ("System settings", SystemSettings),
             "project": ("Project", Project),
             "budget": ("Budget line", Budget),
             "update": ("Progress report", ProjectUpdate),

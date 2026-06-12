@@ -27,7 +27,7 @@
     <select class="form-select form-select-sm" name="org">
       <option value="">{% trans "All funding organizations" %}</option>
       {% for f in funders %}
-        <option value="{{ f.id }}" {% if cur_org == f.id|stringformat:'s' %}selected{% endif %}>{{ f }}</option>
+        <option value="{{ f.id }}" {% if cur_org == f.id|stringformat:'s' %}selected{% endif %}>{{ f.name }} ({{f}})</option>
       {% endfor %}
     </select>
   </div>

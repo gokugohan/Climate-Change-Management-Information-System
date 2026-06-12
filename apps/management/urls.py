@@ -71,6 +71,8 @@ urlpatterns = [
     path("reports/scorecard/", views_reports.ScorecardView.as_view(), name="report-scorecard"),
     path("reports/export/projects.geojson", views_reports.ProjectsGeoJSONExport.as_view(), name="export-projects-geojson"),
     path("reports/export/risk-zones.geojson", views_reports.RiskZonesGeoJSONExport.as_view(), name="export-riskzones-geojson"),
+    # System settings
+    path("settings/", views.SystemSettingsView.as_view(), name="settings"),
     # Audit trail
     path("audit/", views.AuditTrailView.as_view(), name="audit-trail"),
     # Users

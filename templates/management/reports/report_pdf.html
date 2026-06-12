@@ -37,7 +37,7 @@
 <body>
 <header>
   <div class="gov">{% trans "Democratic Republic of Timor-Leste" %}</div>
-  <div class="gov">{% trans "National Directorate for Climate Change (NDCC) — Secretariat of State for Environment" %}</div>
+  <div class="gov">{{ system_settings.org_name }} — {{ system_settings.org_parent }}</div>
   <h1>{{ title }}</h1>
   <div class="meta">{% trans "Generated" %} {{ generated_at|date:"Y-m-d H:i" }} ·
     {% trans "by" %} {{ generated_by }} · CCMIS</div>

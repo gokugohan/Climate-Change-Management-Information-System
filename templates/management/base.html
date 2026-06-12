@@ -127,6 +127,11 @@
           <i class="bi bi-people"></i><span>{% trans "Users & Roles" %}</span>
         </a>
       </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.resolver_match.url_name == 'settings' %}active{% endif %}" href="{% url 'management:settings' %}" data-sidebar-tooltip="{% trans 'Settings' %}">
+          <i class="bi bi-gear"></i><span>{% trans "Settings" %}</span>
+        </a>
+      </li>
       {% endif %}
       {% if user.is_admin_role or user.is_auditor %}
       <li class="nav-item">
