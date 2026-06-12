@@ -445,3 +445,16 @@ h1, h2, h3, h4, h5, h6, .page-title, .stat-card-value {
   background-color: color-mix(in srgb, var(--secondary-color, #64748b), transparent 90%) !important;
 }
 
+/* ==========================================================================
+   Sidebar Collapsed Adjustments
+   ========================================================================== */
+body.sidebar-collapsed .sidebar-logo span {
+  display: none !important;
+}
+body.sidebar-collapsed .sidebar-logo img {
+  margin: 0 auto;
+}
+body.sidebar-collapsed .nav-heading {
+  display: none !important;
+}
+
