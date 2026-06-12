@@ -104,13 +104,32 @@ def budget_report_data(year: int | None = None, page: int | None = None, page_si
             "spent": b.spent_amount,
             "utilization": _pct(b.spent_amount, b.allocated_amount),
         })
+
+    # Summary KPIs for the PDF executive summary panel
+    from django.db.models import Count, Min, Max
+    summary_agg = lines.aggregate(
+        project_count=Count("project", distinct=True),
+        municipality_count=Count("project__municipality", distinct=True),
+        funder_count=Count("organization", distinct=True),
+        fy_min=Min("fiscal_year"),
+        fy_max=Max("fiscal_year"),
+    )
+
     return {
         "year": year,
         "rows": rows,
+        "row_count": lines.count(),
         "total_allocated": total_allocated,
         "total_spent": total_spent,
         "total_utilization": _pct(total_spent, total_allocated),
         "page_obj": page_obj,
+        "summary": {
+            "project_count": summary_agg["project_count"] or 0,
+            "municipality_count": summary_agg["municipality_count"] or 0,
+            "funder_count": summary_agg["funder_count"] or 0,
+            "fy_min": summary_agg["fy_min"],
+            "fy_max": summary_agg["fy_max"],
+        },
     }
 
 

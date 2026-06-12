@@ -63,6 +63,7 @@ class _BaseReportView(LoginRequiredMixin, TemplateView):
     """format=html renders the screen page; pdf/xlsx export (ADMIN/AUDITOR)."""
 
     report_title = ""
+    report_type = ""  # e.g. ANNUAL, BUDGET, RISK, SCORECARD
     body_template = ""
     filename = "report"
 
@@ -79,13 +80,16 @@ class _BaseReportView(LoginRequiredMixin, TemplateView):
     def get(self, request, *args, **kwargs):
         fmt = request.GET.get("format", "html")
         data = self.get_report_context()
+        from .models import SystemSettings
         base_ctx = {
             "title": self.report_title,
+            "report_type": self.report_type,
             "data": data,
             "generated_at": timezone.now(),
             "generated_by": request.user.get_username(),
             "can_export": self.export_allowed(),
             "body_template": self.body_template,
+            "system_settings": SystemSettings.load(),
         }
         if fmt == "pdf":
             if not self.export_allowed():
@@ -108,6 +112,7 @@ class _BaseReportView(LoginRequiredMixin, TemplateView):
 
 class AnnualReportView(_BaseReportView):
     report_title = "Annual Climate Project Report"
+    report_type = "ANNUAL"
     body_template = "management/reports/_annual_body.html"
 
     @property
@@ -136,6 +141,7 @@ class AnnualReportView(_BaseReportView):
 
 class BudgetReportView(_BaseReportView):
     report_title = "Budget Utilization Report"
+    report_type = "BUDGET"
     body_template = "management/reports/_budget_body.html"
 
     @property
@@ -178,6 +184,7 @@ class BudgetReportView(_BaseReportView):
 
 class RiskReportView(_BaseReportView):
     report_title = "Risk Exposure Report"
+    report_type = "RISK"
     body_template = "management/reports/_risk_body.html"
     filename = "ccmis-risk-exposure"
 
@@ -200,6 +207,7 @@ class RiskReportView(_BaseReportView):
 
 class ScorecardView(_BaseReportView):
     report_title = "Municipality Climate Scorecard"
+    report_type = "SCORECARD"
     body_template = "management/reports/_scorecard_body.html"
     filename = "ccmis-municipality-scorecard"
 

@@ -33,7 +33,8 @@
         <td class="text-end fw-medium text-secondary">${{ r.spent|floatformat:0|intcomma }}</td>
         <td class="pe-4">
             {% if r.utilization is not None %}
-            <div class="w-100">
+            <!-- Screen version -->
+            <div class="w-100 screen-only">
               <div class="d-flex justify-content-between align-items-center mb-1">
                 <small class="text-muted fw-medium" style="font-size: 0.7rem; text-transform: uppercase;">{% trans "Utilization" %}</small>
                 <small class="fw-bold text-info">{{ r.utilization }}%</small>
@@ -41,6 +42,13 @@
               <div class="progress progress-thin shadow-sm">
                 <div class="progress-bar bg-info" style="width: {{ r.utilization }}%"></div>
               </div>
+            </div>
+            <!-- PDF version (CSS bars that render in WeasyPrint) -->
+            <div class="util-bar-container">
+              <div class="util-bar">
+                <div class="util-bar-fill {% if r.utilization >= 75 %}good{% elif r.utilization >= 50 %}warn{% else %}bad{% endif %}" style="width: {{ r.utilization }}%;"></div>
+              </div>
+              <span class="util-pct {% if r.utilization >= 75 %}good{% elif r.utilization >= 50 %}warn{% else %}bad{% endif %}">{{ r.utilization }}%</span>
             </div>
             {% else %}<span class="text-muted small fst-italic">—</span>{% endif %}
         </td>
@@ -60,7 +68,8 @@
     <td class="text-end fw-bold text-success fs-5">${{ data.total_spent|floatformat:0|intcomma }}</td>
     <td class="pe-4">
         {% if data.total_utilization is not None %}
-        <div class="w-100">
+        <!-- Screen version -->
+        <div class="w-100 screen-only">
           <div class="d-flex justify-content-between align-items-center mb-1">
             <small class="text-muted fw-medium" style="font-size: 0.7rem; text-transform: uppercase;">{% trans "Overall Utilization" %}</small>
             <small class="fw-bold text-primary fs-6">{{ data.total_utilization }}%</small>
@@ -68,6 +77,13 @@
           <div class="progress progress-thin shadow-sm">
             <div class="progress-bar bg-primary" style="width: {{ data.total_utilization }}%"></div>
           </div>
+        </div>
+        <!-- PDF version -->
+        <div class="util-bar-container">
+          <div class="util-bar">
+            <div class="util-bar-fill {% if data.total_utilization >= 75 %}good{% elif data.total_utilization >= 50 %}warn{% else %}bad{% endif %}" style="width: {{ data.total_utilization }}%;"></div>
+          </div>
+          <span class="util-pct {% if data.total_utilization >= 75 %}good{% elif data.total_utilization >= 50 %}warn{% else %}bad{% endif %}">{{ data.total_utilization }}%</span>
         </div>
         {% else %}<span class="text-muted small fst-italic">—</span>{% endif %}
     </td>

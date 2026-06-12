@@ -1,48 +1,528 @@
-{% load i18n %}<!DOCTYPE html>
-<html>
+{% load i18n humanize %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}">
 <head>
 <meta charset="utf-8">
+<meta name="author" content="{{ generated_by }}">
+<meta name="description" content="{{ title }} — CCMIS Official Report">
+<meta name="keywords" content="CCMIS, climate change, Timor-Leste, {{ title }}">
+<title>{{ title }} — CCMIS</title>
 <style>
+  /* ================================================================
+     PDF Report Stylesheet — WeasyPrint
+     Colour palette: Timor-Leste govt green #14532d + slate accents
+     ================================================================ */
+
+  /* ---------- PAGE SETUP ---------- */
   @page {
     size: A4;
-    margin: 22mm 16mm 20mm 16mm;
-    @bottom-center { content: "CCMIS — {{ title }} — page " counter(page) " / " counter(pages); font-size: 8pt; color: #64748b; }
+    margin: 24mm 16mm 22mm 16mm;
+    @top-center {
+      content: string(running-header);
+      font-size: 7pt;
+      color: #94a3b8;
+      letter-spacing: 0.04em;
+    }
+    @bottom-left {
+      content: "CCMIS — {{ title }}";
+      font-size: 7pt;
+      color: #94a3b8;
+    }
+    @bottom-right {
+      content: "{% trans 'Page' %} " counter(page) " / " counter(pages);
+      font-size: 7pt;
+      color: #94a3b8;
+    }
+    @bottom-center {
+      content: "{% trans 'OFFICIAL DOCUMENT' %}";
+      font-size: 6.5pt;
+      color: #cbd5e1;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
   }
-  body { font-family: "DejaVu Sans", sans-serif; font-size: 9.5pt; color: #0f172a; }
-  header { border-bottom: 2px solid #14532d; padding-bottom: 8px; margin-bottom: 14px; }
-  .gov { font-size: 8.5pt; color: #475569; text-transform: uppercase; letter-spacing: .08em; }
-  h1 { font-size: 16pt; margin: 4px 0 2px; color: #14532d; }
-  .meta { font-size: 8.5pt; color: #64748b; }
-  h2 { font-size: 11.5pt; margin: 16px 0 6px; color: #14532d; }
-  table.table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-  table.table th { text-align: left; font-size: 8pt; text-transform: uppercase; letter-spacing: .05em;
-                   color: #475569; border-bottom: 1px solid #94a3b8; padding: 4px 6px; }
-  table.table td { padding: 4px 6px; border-bottom: 0.5pt solid #e2e8f0; }
-  table.table tfoot td, tr.total td { font-weight: bold; border-top: 1px solid #94a3b8; }
+
+  /* Cover page: no running header/footer */
+  @page cover {
+    margin: 0;
+    @top-center { content: none; }
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+    @bottom-center { content: none; }
+  }
+
+  /* ---------- GLOBAL TYPOGRAPHY ---------- */
+  body {
+    font-family: "DejaVu Sans", "Noto Sans", Arial, sans-serif;
+    font-size: 9pt;
+    color: #0f172a;
+    line-height: 1.5;
+  }
+
+  /* Running string element — picked up by @top-center */
+  .running-header {
+    string-set: running-header content();
+    font-size: 0;
+    height: 0;
+    overflow: hidden;
+  }
+
+  /* ---------- COVER PAGE ---------- */
+  .cover {
+    page: cover;
+    page-break-after: always;
+    width: 210mm;
+    height: 297mm;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: linear-gradient(180deg, #f8faf9 0%, #ecfdf5 40%, #d1fae5 100%);
+  }
+  .cover-accent-top {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 8mm;
+    background: linear-gradient(90deg, #14532d, #166534, #15803d);
+  }
+  .cover-accent-bottom {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 4mm;
+    background: #14532d;
+  }
+  .cover-emblem {
+    width: 72px; height: 72px;
+    margin-bottom: 14px;
+  }
+  .cover-govt {
+    font-size: 9pt;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 4px;
+  }
+  .cover-org {
+    font-size: 10pt;
+    font-weight: bold;
+    color: #14532d;
+    margin-bottom: 6px;
+  }
+  .cover-parent {
+    font-size: 8.5pt;
+    color: #64748b;
+    margin-bottom: 32px;
+  }
+  .cover-divider {
+    width: 60mm;
+    height: 0.5mm;
+    background: linear-gradient(90deg, transparent, #14532d, transparent);
+    margin: 0 auto 28px;
+  }
+  .cover-title {
+    font-size: 22pt;
+    font-weight: bold;
+    color: #14532d;
+    margin-bottom: 8px;
+    line-height: 1.25;
+    padding: 0 30mm;
+  }
+  .cover-subtitle {
+    font-size: 11pt;
+    color: #475569;
+    margin-bottom: 36px;
+  }
+  .cover-meta-box {
+    background: rgba(255,255,255,0.85);
+    border: 0.5pt solid #d1d5db;
+    border-radius: 4px;
+    padding: 12px 28px;
+    font-size: 8.5pt;
+    color: #475569;
+    line-height: 1.8;
+  }
+  .cover-meta-box strong { color: #0f172a; }
+  .cover-classification {
+    position: absolute;
+    bottom: 14mm;
+    font-size: 7pt;
+    color: #94a3b8;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- EXECUTIVE SUMMARY ---------- */
+  .exec-summary {
+    margin-bottom: 16px;
+    page-break-inside: avoid;
+  }
+  .exec-summary h2 {
+    font-size: 11pt;
+    color: #14532d;
+    border-bottom: 1.5pt solid #14532d;
+    padding-bottom: 4px;
+    margin: 18px 0 10px;
+  }
+  .kpi-grid {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 12px;
+  }
+  .kpi-grid td {
+    width: 25%;
+    border: 0.5pt solid #e2e8f0;
+    border-radius: 4px;
+    padding: 10px 12px;
+    vertical-align: top;
+    background: #f8fafc;
+  }
+  .kpi-value {
+    font-size: 16pt;
+    font-weight: bold;
+    color: #14532d;
+    line-height: 1.2;
+  }
+  .kpi-value.amount { color: #0369a1; }
+  .kpi-value.pct { color: #b45309; }
+  .kpi-value.pct-good { color: #15803d; }
+  .kpi-value.pct-warn { color: #b45309; }
+  .kpi-value.pct-bad { color: #b91c1c; }
+  .kpi-label {
+    font-size: 7.5pt;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-top: 2px;
+  }
+
+  /* ---------- SECTION HEADERS ---------- */
+  h2 {
+    font-size: 11pt;
+    margin: 20px 0 8px;
+    color: #14532d;
+    border-bottom: 1.5pt solid #14532d;
+    padding-bottom: 4px;
+  }
+  h3 {
+    font-size: 10pt;
+    color: #334155;
+    margin: 14px 0 6px;
+  }
+
+  /* ---------- TABLES ---------- */
+  table.table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 14px;
+    font-size: 8.5pt;
+  }
+  table.table th {
+    text-align: left;
+    font-size: 7pt;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #fff;
+    background: #14532d;
+    border-bottom: 1pt solid #14532d;
+    padding: 6px 8px;
+  }
+  table.table th:first-child { border-top-left-radius: 3px; }
+  table.table th:last-child { border-top-right-radius: 3px; }
+  table.table td {
+    padding: 5px 8px;
+    border-bottom: 0.25pt solid #e2e8f0;
+    vertical-align: middle;
+  }
+  /* Zebra striping */
+  table.table tbody tr:nth-child(even) td {
+    background-color: #f8fafc;
+  }
+  table.table tbody tr:nth-child(odd) td {
+    background-color: #fff;
+  }
+  /* Totals row */
+  table.table tfoot td, tr.total td {
+    font-weight: bold;
+    border-top: 1.5pt solid #14532d;
+    background-color: #ecfdf5 !important;
+    color: #14532d;
+    padding: 7px 8px;
+  }
+  /* Repeat table header on every page */
+  thead { display: table-header-group; }
+  /* Prevent orphaned rows */
+  tr { page-break-inside: avoid; }
+
+  /* ---------- TEXT UTILITIES ---------- */
   .text-end { text-align: right; }
-  .badge { padding: 1px 6px; border-radius: 8px; font-size: 8pt; }
+  .text-center { text-align: center; }
+  .fw-bold { font-weight: bold; }
+  .small, small { font-size: 8pt; }
+  .text-muted { color: #64748b; }
+
+  /* ---------- BADGES ---------- */
+  .badge {
+    padding: 1px 7px;
+    border-radius: 8px;
+    font-size: 7.5pt;
+    font-weight: 600;
+  }
   .text-bg-success { background: #dcfce7; color: #15803d; }
   .text-bg-info { background: #e0f2fe; color: #0369a1; }
   .text-bg-warning { background: #fef3c7; color: #b45309; }
   .text-bg-danger { background: #fee2e2; color: #b91c1c; }
   .text-bg-secondary, .text-bg-light { background: #e2e8f0; color: #475569; }
+  .bg-light { background: #f1f5f9; }
+
+  /* ---------- UTILIZATION BAR (PDF) ---------- */
+  .util-bar-container {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .util-bar {
+    flex: 1;
+    height: 5pt;
+    background: #e2e8f0;
+    border-radius: 3pt;
+    overflow: hidden;
+  }
+  .util-bar-fill {
+    height: 100%;
+    border-radius: 3pt;
+  }
+  .util-bar-fill.good { background: #22c55e; }
+  .util-bar-fill.warn { background: #f59e0b; }
+  .util-bar-fill.bad  { background: #ef4444; }
+  .util-pct {
+    font-size: 8pt;
+    font-weight: bold;
+    min-width: 30px;
+    text-align: right;
+  }
+  .util-pct.good { color: #15803d; }
+  .util-pct.warn { color: #b45309; }
+  .util-pct.bad  { color: #b91c1c; }
+
+  /* Screen-only elements hidden in PDF */
+  .progress, .progress-thin, .screen-only { display: none; }
+  .hover-underline { text-decoration: none; }
+
+  /* KPI row for annual report */
   .kpi-row { width: 100%; margin-bottom: 12px; }
-  .kpi-row td { width: 25%; border: 0.5pt solid #e2e8f0; border-radius: 4px; padding: 8px; }
-  .kpi-v { font-size: 14pt; font-weight: bold; }
-  .kpi-l { font-size: 8pt; color: #64748b; }
-  .small, small { font-size: 8.5pt; } .text-muted { color: #64748b; }
-  .progress, .progress-thin { display: none; }  /* bars are screen-only */
+  .kpi-row td {
+    width: 25%; border: 0.5pt solid #e2e8f0;
+    border-radius: 4px; padding: 10px 12px; background: #f8fafc;
+  }
+  .kpi-v { font-size: 14pt; font-weight: bold; color: #14532d; }
+  .kpi-l { font-size: 7.5pt; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  /* ---------- FOOTER NOTE ---------- */
+  .report-footer-note {
+    margin-top: 20px;
+    padding-top: 8px;
+    border-top: 0.5pt solid #e2e8f0;
+    font-size: 7.5pt;
+    color: #94a3b8;
+    text-align: center;
+  }
+
+  /* Page-break helpers */
+  .page-break { page-break-before: always; }
+  .no-break { page-break-inside: avoid; }
+
+  /* Table custom class from screen (override for PDF) */
+  .table-custom { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+  .table-custom th {
+    text-align: left; font-size: 7pt; text-transform: uppercase;
+    letter-spacing: 0.05em; color: #fff; background: #14532d;
+    border-bottom: 1pt solid #14532d; padding: 6px 8px;
+  }
+  .table-custom td {
+    padding: 5px 8px; border-bottom: 0.25pt solid #e2e8f0; vertical-align: middle;
+  }
+  .table-custom tbody tr:nth-child(even) td { background-color: #f8fafc; }
+  .table-custom tbody tr:nth-child(odd) td { background-color: #fff; }
+  .table-custom tfoot td {
+    font-weight: bold; border-top: 1.5pt solid #14532d;
+    background-color: #ecfdf5 !important; color: #14532d; padding: 7px 8px;
+  }
 </style>
 </head>
 <body>
-<header>
-  <div class="gov">{% trans "Democratic Republic of Timor-Leste" %}</div>
-  <div class="gov">{{ system_settings.org_name }} — {{ system_settings.org_parent }}</div>
-  <h1>{{ title }}</h1>
-  <div class="meta">{% trans "Generated" %} {{ generated_at|date:"Y-m-d H:i" }} ·
-    {% trans "by" %} {{ generated_by }} · CCMIS</div>
-</header>
 
+<!-- ===== COVER PAGE ===== -->
+<section class="cover">
+  <div class="cover-accent-top"></div>
+
+  <!-- Simplified Timor-Leste emblem (inline SVG) -->
+  <svg class="cover-emblem" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="50" cy="50" r="48" fill="#14532d" stroke="#166534" stroke-width="2"/>
+    <circle cx="50" cy="50" r="38" fill="none" stroke="#d4af37" stroke-width="1.5"/>
+    <!-- Star -->
+    <polygon points="50,18 55,36 74,36 59,47 64,65 50,54 36,65 41,47 26,36 45,36" fill="#d4af37"/>
+    <!-- Book -->
+    <rect x="37" y="60" width="26" height="16" rx="2" fill="#fff" opacity="0.9"/>
+    <line x1="50" y1="61" x2="50" y2="75" stroke="#14532d" stroke-width="0.5"/>
+    <line x1="40" y1="64" x2="48" y2="64" stroke="#94a3b8" stroke-width="0.5"/>
+    <line x1="40" y1="67" x2="47" y2="67" stroke="#94a3b8" stroke-width="0.5"/>
+    <line x1="40" y1="70" x2="46" y2="70" stroke="#94a3b8" stroke-width="0.5"/>
+    <line x1="52" y1="64" x2="60" y2="64" stroke="#94a3b8" stroke-width="0.5"/>
+    <line x1="52" y1="67" x2="59" y2="67" stroke="#94a3b8" stroke-width="0.5"/>
+    <line x1="52" y1="70" x2="58" y2="70" stroke="#94a3b8" stroke-width="0.5"/>
+  </svg>
+
+  <div class="cover-govt">{% trans "Democratic Republic of Timor-Leste" %}</div>
+  <div class="cover-org">{{ system_settings.org_name }}</div>
+  <div class="cover-parent">{{ system_settings.org_parent }}</div>
+
+  <div class="cover-divider"></div>
+
+  <div class="cover-title">{{ title }}</div>
+  <div class="cover-subtitle">
+    {% if report_type == "ANNUAL" and data.year %}
+      {% trans "Fiscal Year" %} {{ data.year }}
+    {% elif report_type == "BUDGET" and data.year %}
+      {% trans "Fiscal Year" %} {{ data.year }}
+    {% elif report_type == "BUDGET" %}
+      {% trans "All Fiscal Years" %}
+    {% else %}
+      {% trans "Comprehensive Analysis" %}
+    {% endif %}
+  </div>
+
+  <div class="cover-meta-box">
+    {% trans "Generated on" %}: <strong>{{ generated_at|date:"l, j F Y" }}</strong>
+    &nbsp;·&nbsp; {% trans "Time" %}: <strong>{{ generated_at|date:"H:i" }}</strong><br>
+    {% trans "Prepared by" %}: <strong>{{ generated_by }}</strong>
+    &nbsp;·&nbsp; {% trans "System" %}: <strong>CCMIS v2.0</strong>
+  </div>
+
+  <div class="cover-classification">
+    {% trans "Official Document — Climate Change Management Information System" %}
+  </div>
+
+  <div class="cover-accent-bottom"></div>
+</section>
+
+<!-- Running header string (invisible — used by @top-center) -->
+<div class="running-header">{{ system_settings.org_name }} — {{ title }}</div>
+
+<!-- ===== EXECUTIVE SUMMARY (conditional per report type) ===== -->
+{% if report_type == "BUDGET" %}
+<section class="exec-summary">
+  <h2>{% trans "Executive Summary" %}</h2>
+  <table class="kpi-grid">
+    <tr>
+      <td>
+        <div class="kpi-value">${{ data.total_allocated|floatformat:0|intcomma }}</div>
+        <div class="kpi-label">{% trans "Total Allocated" %}</div>
+      </td>
+      <td>
+        <div class="kpi-value amount">${{ data.total_spent|floatformat:0|intcomma }}</div>
+        <div class="kpi-label">{% trans "Total Spent" %}</div>
+      </td>
+      <td>
+        <div class="kpi-value {% if data.total_utilization >= 75 %}pct-good{% elif data.total_utilization >= 50 %}pct-warn{% elif data.total_utilization is not None %}pct-bad{% endif %}">
+          {% if data.total_utilization is not None %}{{ data.total_utilization }}%{% else %}—{% endif %}
+        </div>
+        <div class="kpi-label">{% trans "Overall Utilization" %}</div>
+      </td>
+      <td>
+        <div class="kpi-value">{{ data.row_count|default:"0" }}</div>
+        <div class="kpi-label">{% trans "Budget Lines" %}</div>
+      </td>
+    </tr>
+    {% if data.summary %}
+    <tr>
+      <td>
+        <div class="kpi-value">{{ data.summary.project_count }}</div>
+        <div class="kpi-label">{% trans "Projects" %}</div>
+      </td>
+      <td>
+        <div class="kpi-value">{{ data.summary.municipality_count }}</div>
+        <div class="kpi-label">{% trans "Municipalities" %}</div>
+      </td>
+      <td>
+        <div class="kpi-value">{{ data.summary.funder_count }}</div>
+        <div class="kpi-label">{% trans "Funding Partners" %}</div>
+      </td>
+      <td>
+        <div class="kpi-value">
+          {% if data.summary.fy_min and data.summary.fy_max %}
+            {% if data.summary.fy_min == data.summary.fy_max %}{{ data.summary.fy_min }}{% else %}{{ data.summary.fy_min }}–{{ data.summary.fy_max }}{% endif %}
+          {% else %}—{% endif %}
+        </div>
+        <div class="kpi-label">{% trans "Fiscal Year Range" %}</div>
+      </td>
+    </tr>
+    {% endif %}
+  </table>
+</section>
+{% endif %}
+
+{% if report_type == "ANNUAL" %}
+<section class="exec-summary">
+  <h2>{% trans "Executive Summary" %}</h2>
+  <table class="kpi-grid">
+    <tr>
+      <td>
+        <div class="kpi-value">{{ data.project_count }}</div>
+        <div class="kpi-label">{% trans "Projects Active in" %} {{ data.year }}</div>
+      </td>
+      <td>
+        <div class="kpi-value amount">${{ data.allocated|floatformat:0|intcomma }}</div>
+        <div class="kpi-label">{% trans "Allocated FY" %}{{ data.year }}</div>
+      </td>
+      <td>
+        <div class="kpi-value amount">${{ data.spent|floatformat:0|intcomma }}</div>
+        <div class="kpi-label">{% trans "Spent" %} {% if data.utilization is not None %}· {{ data.utilization }}%{% endif %}</div>
+      </td>
+      <td>
+        <div class="kpi-value {% if data.at_risk > 0 %}pct-bad{% else %}pct-good{% endif %}">{{ data.at_risk }}</div>
+        <div class="kpi-label">{% trans "Projects at Risk" %} · {{ data.attention }} {% trans "need attention" %}</div>
+      </td>
+    </tr>
+  </table>
+</section>
+{% endif %}
+
+{% if report_type == "RISK" %}
+<section class="exec-summary">
+  <h2>{% trans "Executive Summary" %}</h2>
+  <table class="kpi-grid">
+    <tr>
+      <td>
+        <div class="kpi-value">{{ data.hazards|length }}</div>
+        <div class="kpi-label">{% trans "Hazard Types Assessed" %}</div>
+      </td>
+      <td>
+        {% with total_zones=0 %}
+        <div class="kpi-value">{% for h in data.hazards %}{% if forloop.last %}{{ h.zones }}{% endif %}{% endfor %}</div>
+        {% endwith %}
+        <div class="kpi-label">{% trans "Risk Zones Mapped" %}</div>
+      </td>
+      <td>
+        <div class="kpi-value pct-bad">{{ data.high_risk_projects|length }}</div>
+        <div class="kpi-label">{% trans "High-Risk Projects" %}</div>
+      </td>
+      <td>
+        <div class="kpi-value">—</div>
+        <div class="kpi-label">{% trans "See Details Below" %}</div>
+      </td>
+    </tr>
+  </table>
+</section>
+{% endif %}
+
+<!-- ===== REPORT BODY ===== -->
+<h2>{% trans "Detailed Report" %}</h2>
 {% include body_template %}
+
+<!-- ===== FOOTER NOTE ===== -->
+<div class="report-footer-note">
+  {% trans "This report was generated automatically by the Climate Change Management Information System (CCMIS)." %}<br>
+  {{ system_settings.org_name }} — {{ system_settings.org_parent }} — {% trans "Democratic Republic of Timor-Leste" %}
+</div>
+
 </body>
 </html>
