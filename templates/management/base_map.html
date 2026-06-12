@@ -107,9 +107,17 @@
 
 <header class="header">
   <div class="d-flex align-items-center">
-    <a href="{% url 'management:home' %}" class="text-decoration-none d-flex align-items-center gap-2">
-      <span class="fs-4">🌏</span> <span class="fw-bold fs-5" style="color: var(--heading-color);">CCMIS</span>
-    </a>
+      {% if system_settings.logo_data %}
+        <a href="{% url 'management:home' %}" class="text-decoration-none d-flex align-items-center gap-2">
+          <img src="data:{{ system_settings.logo_mime }};base64,{{ system_settings.logo_data }}" alt="{{ system_settings.app_short_name }}" style="height:32px;width:auto;object-fit:contain;">
+          <span class="d-none d-sm-inline fw-bold fs-5" style="color: var(--heading-color);">{{ system_settings.app_short_name }}</span>
+        </a>
+      {% else %}
+        <a href="{% url 'management:home' %}" class="text-decoration-none d-flex align-items-center gap-2">
+          <img src="{% static 'img/logo.png' %}" alt="{{ system_settings.app_short_name }}" class="default-logo" style="height:32px;width:auto;object-fit:contain;">
+          <span class="d-none d-sm-inline fw-bold fs-5" style="color: var(--heading-color);">{{ system_settings.app_short_name }}</span>
+        </a>
+      {% endif %}
     
     <!-- Topbar navigation -->
     <nav class="header-nav d-none d-lg-flex">
