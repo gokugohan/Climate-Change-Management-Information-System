@@ -7,6 +7,7 @@ from django.views.generic import RedirectView
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("django.contrib.auth.urls")),
+    path("i18n/", include("django.conf.urls.i18n")),
     path("api/", include("apps.api.urls")),
     # GIS dashboard lives under a URL that says what it is.
     path("manage/gis/", include("apps.dashboard.urls")),

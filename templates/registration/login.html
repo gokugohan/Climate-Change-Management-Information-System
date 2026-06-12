@@ -1,58 +1,178 @@
 {% load i18n static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ LANGUAGE_CODE|default:'en' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% trans "Sign in" %} — Timor-Leste CCMIS</title>
+  <title>{% trans "Sign In" %} — {{ system_settings.app_name }}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="{% static 'modernadmin/css/main.css' %}" rel="stylesheet">
   <link href="{% static 'css/ccmis.css' %}" rel="stylesheet">
-  <style>
-    body {
-      background:
-        radial-gradient(1100px 500px at 85% -10%, rgba(16, 185, 129, 0.10), transparent 60%),
-        radial-gradient(900px 460px at -10% 110%, rgba(59, 130, 246, 0.10), transparent 60%),
-        #f5f7fb;
-    }
-    .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1rem; }
-    .auth-card { width: 100%; max-width: 420px; border: 0; border-radius: 1rem;
-                 box-shadow: 0 0.75rem 2rem rgba(15, 23, 42, 0.10); }
-  </style>
+  <script>
+    // Theme initialization to prevent flash of light theme
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+  </script>
 </head>
-<body>
-  <div class="auth-wrap">
-    <div class="card shadow-sm auth-card">
-      <div class="card-body p-4">
-        <div class="text-center mb-3">
-          <div class="fs-2">🌏</div>
-          <h1 class="h4 mb-1">Timor-Leste CCMIS</h1>
-          <p class="text-muted small mb-0">{% trans "Climate Change Management Information System" %}</p>
-          <p class="text-muted small">{{ system_settings.org_name }}</p>
-        </div>
-        {% if form.errors %}
-          <div class="alert alert-danger py-2">{% trans "Invalid username or password." %}</div>
+<body class="bg-light">
+
+<div class="container-fluid p-0">
+  <div class="row g-0 auth-split-layout">
+    
+    <!-- Left Column: Green Sidebar Info -->
+    <div class="col-lg-5 col-xl-4 auth-sidebar-green d-none d-lg-flex">
+      <!-- Top Branding -->
+      <div class="d-flex align-items-center gap-2">
+        {% if system_settings.logo_data %}
+          <img src="data:{{ system_settings.logo_mime }};base64,{{ system_settings.logo_data }}" alt="Logo" style="height:36px;width:auto;object-fit:contain;">
+        {% else %}
+          <img src="{% static 'img/logo.png' %}" alt="Logo" style="height:36px;width:auto;object-fit:contain;filter:brightness(0) invert(1);">
         {% endif %}
-        <form method="post" action="{% url 'login' %}">
-          {% csrf_token %}
-          <div class="mb-3">
-            <label class="form-label" for="id_username">{% trans "Username" %}</label>
-            <input class="form-control" type="text" name="username" id="id_username" autofocus required>
-          </div>
-          <div class="mb-3">
-            <label class="form-label" for="id_password">{% trans "Password" %}</label>
-            <input class="form-control" type="password" name="password" id="id_password" required>
-          </div>
-          <input type="hidden" name="next" value="{{ next }}">
-          <button class="btn btn-primary w-100" type="submit">{% trans "Sign in" %}</button>
-        </form>
+        <span class="fw-bold fs-4 text-white" style="font-family: 'Outfit', sans-serif;">{{ system_settings.app_short_name }}</span>
+      </div>
+
+      <!-- Centered Catchphrase / Features -->
+      <div class="my-auto py-5">
+        <h1 class="display-6 fw-bold text-white mb-3" style="font-family: 'Outfit', sans-serif; line-height: 1.25;">
+          {% trans "Climate action," %}<br>{% trans "managed." %}
+        </h1>
+        <p class="fs-6 text-white-50 mb-4 lh-lg">
+          {% trans "Track projects, budgets, risks, and GIS data in one transparent, organised place." %}
+        </p>
+        
+        <!-- Soft Badges -->
+        <div class="d-flex flex-wrap gap-2 pt-2">
+          <span class="badge-soft-light">{% trans "Project Tracking" %}</span>
+          <span class="badge-soft-light">{% trans "Budget Management" %}</span>
+          <span class="badge-soft-light">{% trans "GIS Dashboard" %}</span>
+          <span class="badge-soft-light">{% trans "Climate Risk" %}</span>
+        </div>
+      </div>
+
+      <!-- Bottom Footer -->
+      <div class="mt-auto">
+        <p class="small text-white-50 m-0">
+          &copy; {% now "Y" %} {{ system_settings.app_name }}. {% trans "All rights reserved." %}
+        </p>
       </div>
     </div>
+
+    <!-- Right Column: Login Card & Form -->
+    <div class="col-lg-7 col-xl-8 auth-form-container">
+      
+      <!-- Language Selector -->
+      <div class="auth-lang-selector">
+        <form action="{% url 'set_language' %}" method="post" id="langForm" class="m-0">
+          {% csrf_token %}
+          <input name="next" type="hidden" value="{{ request.get_full_path }}">
+          <select name="language" class="form-select form-select-sm" onchange="this.form.submit()" style="width: auto; background-color: var(--surface-color); border-color: var(--border-color); color: var(--default-color); font-weight: 500;">
+            {% get_current_language as LANGUAGE_CODE %}
+            {% get_available_languages as LANGUAGES %}
+            {% for lang_code, lang_name in LANGUAGES %}
+              <option value="{{ lang_code }}" {% if lang_code == LANGUAGE_CODE %}selected{% endif %}>
+                {% if lang_code == 'en' %}EN
+                {% elif lang_code == 'pt' %}PT
+                {% elif lang_code == 'tet' %}TET
+                {% else %}{{ lang_name }}
+                {% endif %}
+              </option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+
+      <!-- Form Card -->
+      <div class="auth-form-card">
+        
+        <!-- Mobile Header (Visible only when sidebar is hidden) -->
+        <div class="d-flex align-items-center gap-2 mb-4 d-lg-none">
+          {% if system_settings.logo_data %}
+            <img src="data:{{ system_settings.logo_mime }};base64,{{ system_settings.logo_data }}" alt="Logo" style="height:32px;width:auto;object-fit:contain;">
+          {% else %}
+            <img src="{% static 'img/logo.png' %}" alt="Logo" style="height:32px;width:auto;object-fit:contain;filter:brightness(0);">
+          {% endif %}
+          <span class="fw-bold fs-4 text-dark" style="font-family: 'Outfit', sans-serif;">{{ system_settings.app_short_name }}</span>
+        </div>
+
+        <div class="mb-4">
+          <h2 class="fw-bold text-dark mb-2" style="font-family: 'Outfit', sans-serif;">{% trans "Welcome back" %}</h2>
+          <p class="text-muted small">{% trans "Sign in to your account to continue" %}</p>
+        </div>
+
+        {% if form.errors %}
+          <div class="alert alert-danger py-2 small" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans "Invalid username or password." %}
+          </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'login' %}" id="loginForm">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label text-muted small fw-bold text-uppercase tracking-wider" for="id_username">{% trans "Username" %}</label>
+            <input class="form-control" type="text" name="username" id="id_username" placeholder="e.g. officer_ndcc" autofocus required>
+          </div>
+          <div class="mb-4">
+            <label class="form-label text-muted small fw-bold text-uppercase tracking-wider" for="id_password">{% trans "Password" %}</label>
+            <input class="form-control" type="password" name="password" id="id_password" placeholder="••••••••" required>
+          </div>
+          <input type="hidden" name="next" value="{{ next|default:'/manage/' }}">
+          <button class="btn btn-auth-submit w-100 d-flex align-items-center justify-content-center gap-2 mb-4" type="submit">
+            <i class="bi bi-box-arrow-in-right"></i> {% trans "Sign In" %}
+          </button>
+        </form>
+
+        <hr class="my-4 text-muted opacity-25">
+
+        <!-- Demo Users Section -->
+        <div class="mb-4">
+          <p class="text-muted small fw-bold text-uppercase tracking-wider mb-2">{% trans "Quick Login (Demo Users)" %}</p>
+          <div class="d-flex flex-wrap">
+            <button class="auth-demo-badge" onclick="quickLogin('admin_ndcc')">{% trans "Director (Admin)" %}</button>
+            <button class="auth-demo-badge" onclick="quickLogin('officer_ndcc')">{% trans "Officer" %}</button>
+            <button class="auth-demo-badge" onclick="quickLogin('analyst_view')">{% trans "Analyst" %}</button>
+            <button class="auth-demo-badge" onclick="quickLogin('auditor_gcf')">{% trans "Auditor" %}</button>
+          </div>
+        </div>
+
+        <hr class="my-4 text-muted opacity-25">
+
+        <!-- Register Note -->
+        <div class="text-center mb-3">
+          <p class="small text-muted">
+            {% trans "Don't have an account?" %} <a href="mailto:{{ system_settings.support_email|default:'admin@ccmis.gov.tl' }}?subject=CCMIS%20Account%20Request" class="text-success fw-medium">{% trans "Contact Administrator" %}</a>
+          </p>
+        </div>
+
+        <!-- Back to Home -->
+        <div class="text-center">
+          <a href="/" class="small text-muted text-decoration-none d-inline-flex align-items-center gap-1">
+            <i class="bi bi-arrow-left"></i> {% trans "Back to Home" %}
+          </a>
+        </div>
+
+      </div>
+    </div>
+
   </div>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="{% static 'modernadmin/js/theme.js' %}"></script>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  function quickLogin(username) {
+    const userField = document.getElementById('id_username');
+    const passField = document.getElementById('id_password');
+    const form = document.getElementById('loginForm');
+    
+    userField.value = username;
+    passField.value = 'ccmis12345'; // Seeded default password
+    
+    // Trigger submit
+    form.submit();
+  }
+</script>
 </body>
 </html>
