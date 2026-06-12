@@ -4,7 +4,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Timor-Leste CCMIS Map{% endblock %}</title>
+  <title>{% block title %}{{ system_settings.app_name }} Map{% endblock %}</title>
+  <!-- Dynamic favicon from DB or fallback -->
+  {% if system_settings.favicon_data %}
+  <link rel="icon" type="{{ system_settings.favicon_mime }}" href="data:{{ system_settings.favicon_mime }};base64,{{ system_settings.favicon_data }}">
+  {% else %}
+  <link rel="icon" type="image/png" href="{% static 'img/logo.png' %}">
+  {% endif %}
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
