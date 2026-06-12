@@ -259,3 +259,69 @@ class RiskZonesGeoJSONExport(AuditorAccessMixin, View):
         response = HttpResponse(payload, content_type="application/geo+json")
         response["Content-Disposition"] = 'attachment; filename="ccmis-risk-zones.geojson"'
         return response
+
+
+class ExportTaskCreateView(LoginRequiredMixin, View):
+    def post(self, request):
+        u = request.user
+        is_allowed = getattr(u, "is_admin_role", False) or getattr(u, "is_auditor", False)
+        if not is_allowed:
+            from django.core.exceptions import PermissionDenied
+            raise PermissionDenied()
+
+        report_type = request.POST.get("report_type", "BUDGET")
+        fmt = request.POST.get("format", "PDF").upper()
+        year = request.POST.get("year")
+        if year:
+            try:
+                year = int(year)
+            except ValueError:
+                year = None
+
+        base_url = request.build_absolute_uri("/")
+
+        from .models import ExportTask
+        task = ExportTask.objects.create(
+            user=request.user,
+            report_type=report_type,
+            format=fmt,
+            parameters={
+                "year": year,
+                "base_url": base_url,
+            }
+        )
+
+        import threading
+        from .reports import generate_export_task
+        thread = threading.Thread(target=generate_export_task, args=(task.pk,))
+        thread.daemon = True
+        thread.start()
+
+        from django.shortcuts import render
+        return render(request, "management/reports/partials/export_progress.html", {"task": task})
+
+
+class ExportTaskStatusView(LoginRequiredMixin, View):
+    def get(self, request, pk):
+        from .models import ExportTask
+        from django.shortcuts import get_object_or_404, render
+        task = get_object_or_404(ExportTask, pk=pk)
+        if task.user != request.user and not getattr(request.user, "is_admin_role", False):
+            from django.core.exceptions import PermissionDenied
+            raise PermissionDenied()
+        return render(request, "management/reports/partials/export_progress.html", {"task": task})
+
+
+class ExportTaskDownloadView(LoginRequiredMixin, View):
+    def get(self, request, pk):
+        from .models import ExportTask
+        from django.shortcuts import get_object_or_404
+        from django.http import FileResponse, Http404
+        task = get_object_or_404(ExportTask, pk=pk)
+        if task.user != request.user and not getattr(request.user, "is_admin_role", False):
+            from django.core.exceptions import PermissionDenied
+            raise PermissionDenied()
+        if task.status != "SUCCESS" or not task.result_file:
+            raise Http404("Export is not ready or failed.")
+        return FileResponse(task.result_file.open("rb"), as_attachment=True, filename=task.result_file.name.split("/")[-1])
+

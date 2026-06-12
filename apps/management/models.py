@@ -75,3 +75,36 @@ class SystemSettings(models.Model):
         obj, _created = cls.objects.get_or_create(pk=1)
         cache.set(cls.CACHE_KEY, obj, 300)
         return obj
+
+
+class ExportTask(models.Model):
+    """Tracks state and results of asynchronous report exports."""
+    import uuid
+    from django.conf import settings
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="exports")
+    report_type = models.CharField(max_length=50)
+    format = models.CharField(max_length=10)
+    status = models.CharField(
+        max_length=20,
+        choices=[
+            ("PENDING", _("Pending")),
+            ("PROCESSING", _("Processing")),
+            ("SUCCESS", _("Success")),
+            ("FAILED", _("Failed")),
+        ],
+        default="PENDING",
+    )
+    parameters = models.JSONField(default=dict, blank=True)
+    result_file = models.FileField(upload_to="exports/", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    error_message = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def __str__(self) -> str:
+        return f"{self.report_type} ({self.format}) - {self.status}"
+

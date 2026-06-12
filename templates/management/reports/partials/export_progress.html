@@ -1,0 +1,95 @@
+{% load i18n %}
+
+{% if task.status == "PENDING" or task.status == "PROCESSING" %}
+{# ── Still working: show spinner + auto-poll every 2s ── #}
+<div class="card border-0 shadow-sm"
+     hx-get="{% url 'management:export-status' task.pk %}"
+     hx-trigger="every 2s"
+     hx-swap="outerHTML"
+     style="border-radius: 0.75rem; overflow: hidden;">
+  <div class="card-body text-center py-4">
+    <div class="d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 rounded-circle mb-3"
+         style="width: 56px; height: 56px;">
+      <div class="spinner-border text-primary" role="status" style="width: 28px; height: 28px;">
+        <span class="visually-hidden">{% trans "Processing..." %}</span>
+      </div>
+    </div>
+    <h6 class="fw-semibold mb-1">{% trans "Generating your report..." %}</h6>
+    <p class="text-muted small mb-3">
+      {% if task.status == "PENDING" %}
+        {% trans "Queued — starting shortly" %}
+      {% else %}
+        {% trans "Building document — please wait" %}
+      {% endif %}
+    </p>
+    <div class="progress" style="height: 4px; border-radius: 1rem;">
+      <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary"
+           role="progressbar" style="width: {% if task.status == 'PENDING' %}25{% else %}65{% endif %}%;"
+           aria-valuenow="{% if task.status == 'PENDING' %}25{% else %}65{% endif %}"
+           aria-valuemin="0" aria-valuemax="100"></div>
+    </div>
+    <p class="text-muted small mt-2 mb-0">
+      <i class="bi bi-clock me-1"></i>
+      {% trans "Started" %} {{ task.created_at|timesince }} {% trans "ago" %}
+    </p>
+  </div>
+</div>
+
+{% elif task.status == "SUCCESS" %}
+{# ── Done: show download button ── #}
+<div class="card border-0 shadow-sm border-start border-success border-3"
+     style="border-radius: 0.75rem; overflow: hidden;">
+  <div class="card-body text-center py-4">
+    <div class="d-inline-flex align-items-center justify-content-center bg-success bg-opacity-10 rounded-circle mb-3"
+         style="width: 56px; height: 56px;">
+      <i class="bi bi-check-circle-fill text-success fs-3"></i>
+    </div>
+    <h6 class="fw-semibold text-success mb-1">{% trans "Export Ready!" %}</h6>
+    <p class="text-muted small mb-3">
+      {% trans "Your report has been generated successfully." %}
+    </p>
+    <a href="{% url 'management:export-download' task.pk %}"
+       class="btn btn-success rounded-pill px-4 py-2 fw-semibold shadow-sm">
+      <i class="bi bi-download me-2"></i>
+      {% if task.format == "PDF" %}
+        {% trans "Download PDF" %}
+      {% else %}
+        {% trans "Download Excel" %}
+      {% endif %}
+    </a>
+    <p class="text-muted small mt-3 mb-0">
+      <i class="bi bi-shield-check me-1"></i>
+      {% trans "Secure one-time download link" %}
+    </p>
+  </div>
+</div>
+
+{% elif task.status == "FAILED" %}
+{# ── Error: show alert ── #}
+<div class="card border-0 shadow-sm border-start border-danger border-3"
+     style="border-radius: 0.75rem; overflow: hidden;">
+  <div class="card-body text-center py-4">
+    <div class="d-inline-flex align-items-center justify-content-center bg-danger bg-opacity-10 rounded-circle mb-3"
+         style="width: 56px; height: 56px;">
+      <i class="bi bi-exclamation-triangle-fill text-danger fs-3"></i>
+    </div>
+    <h6 class="fw-semibold text-danger mb-1">{% trans "Export Failed" %}</h6>
+    <p class="text-muted small mb-2">
+      {% trans "Something went wrong while generating your report." %}
+    </p>
+    {% if task.error_message %}
+    <details class="text-start mt-2">
+      <summary class="text-muted small cursor-pointer">
+        <i class="bi bi-bug me-1"></i>{% trans "Technical details" %}
+      </summary>
+      <pre class="bg-light p-2 rounded mt-2 small text-wrap" style="max-height: 150px; overflow-y: auto;">{{ task.error_message }}</pre>
+    </details>
+    {% endif %}
+    <button type="button"
+            class="btn btn-outline-danger rounded-pill px-4 mt-3"
+            onclick="document.getElementById('exportProgressContainer').innerHTML=''; document.getElementById('btnStartExport').disabled=false;">
+      <i class="bi bi-arrow-counterclockwise me-1"></i>{% trans "Try Again" %}
+    </button>
+  </div>
+</div>
+{% endif %}

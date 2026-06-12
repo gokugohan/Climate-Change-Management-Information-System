@@ -71,6 +71,10 @@ urlpatterns = [
     path("reports/scorecard/", views_reports.ScorecardView.as_view(), name="report-scorecard"),
     path("reports/export/projects.geojson", views_reports.ProjectsGeoJSONExport.as_view(), name="export-projects-geojson"),
     path("reports/export/risk-zones.geojson", views_reports.RiskZonesGeoJSONExport.as_view(), name="export-riskzones-geojson"),
+    # Async export tasks
+    path("reports/export-task/create/", views_reports.ExportTaskCreateView.as_view(), name="export-create"),
+    path("reports/export-task/<uuid:pk>/status/", views_reports.ExportTaskStatusView.as_view(), name="export-status"),
+    path("reports/export-task/<uuid:pk>/download/", views_reports.ExportTaskDownloadView.as_view(), name="export-download"),
     # System settings
     path("settings/", views.SystemSettingsView.as_view(), name="settings"),
     # Audit trail

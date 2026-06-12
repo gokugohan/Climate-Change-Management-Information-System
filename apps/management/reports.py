@@ -173,3 +173,87 @@ def scorecard_data() -> dict:
             ),
         })
     return {"rows": rows, "generated": timezone.localdate()}
+
+
+def generate_export_task(task_id):
+    import time
+    from django.db import connection
+    from .models import ExportTask, SystemSettings
+
+    # Close connection to force a fresh DB connection in this thread
+    connection.close()
+
+    task = ExportTask.objects.get(pk=task_id)
+    try:
+        task.status = "PROCESSING"
+        task.save()
+
+        # Simulate small delay for UI polish/testing visibility
+        time.sleep(1.5)
+
+        from django.template.loader import render_to_string
+        from weasyprint import HTML
+        from openpyxl import Workbook
+        from django.core.files.base import ContentFile
+
+        # Get parameters
+        year = task.parameters.get("year")
+        fmt = task.format.lower()
+
+        # Get report data
+        data = budget_report_data(year)
+
+        # Construct context
+        context = {
+            "title": "Budget Utilization Report",
+            "data": data,
+            "generated_at": task.created_at,
+            "generated_by": task.user.get_username(),
+            "can_export": True,
+            "body_template": "management/reports/_budget_body.html",
+            "system_settings": SystemSettings.load(),
+        }
+
+        filename = f"ccmis-budget-utilization{f'-{year}' if year else ''}.{fmt}"
+
+        if fmt == "pdf":
+            html_str = render_to_string("management/reports/report_pdf.html", context)
+            base_url = task.parameters.get("base_url", "http://localhost:8000/")
+            pdf_bytes = HTML(string=html_str, base_url=base_url).write_pdf()
+            task.result_file.save(filename, ContentFile(pdf_bytes), save=False)
+        elif fmt == "xlsx":
+            wb = Workbook()
+            ws = wb.active
+            ws.title = "Budget utilization"
+            from openpyxl.styles import Font
+
+            ws.append(["Project", "Municipality", "FY", "Funder", "Source",
+                       "Allocated (USD)", "Spent (USD)", "Utilization %"])
+            for r in data["rows"]:
+                ws.append([r["project"], r["municipality"], r["fiscal_year"], r["funder"],
+                           r["source"], float(r["allocated"]), float(r["spent"]),
+                           r["utilization"] if r["utilization"] is not None else ""])
+            ws.append(["TOTAL", "", "", "", "", float(data["total_allocated"]),
+                       float(data["total_spent"]),
+                       data["total_utilization"] if data["total_utilization"] is not None else ""])
+
+            for cell in ws[1]:
+                cell.font = Font(bold=True)
+
+            from io import BytesIO
+            out = BytesIO()
+            wb.save(out)
+            task.result_file.save(filename, ContentFile(out.getvalue()), save=False)
+        else:
+            raise ValueError(f"Unknown format: {fmt}")
+
+        task.status = "SUCCESS"
+        task.save()
+    except Exception as e:
+        import traceback
+        task.status = "FAILED"
+        task.error_message = traceback.format_exc()
+        task.save()
+    finally:
+        connection.close()
+
